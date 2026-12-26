@@ -322,9 +322,14 @@ void QuadraSlotBar::applyPresetAt(int listIndex) {
 }
 
 void QuadraSlotBar::selectPresetByName(const juce::String &name) {
+  const auto normalize = [](const juce::String &s) {
+    return s.trim().replace(":", " -").replace("  ", " ").toLowerCase();
+  };
+  const auto target = normalize(name);
   const auto presets = quadra::preset::QuadraMultiPreset::listAllPresets();
   for (int i = 0; i < presets.size(); ++i) {
-    if (presets.getUnchecked(i).name == name) {
+    if (presets.getUnchecked(i).name == name ||
+        normalize(presets.getUnchecked(i).name) == target) {
       currentPresetListIndex = i;
       updatingPresetBox = true;
       presetBox.setSelectedId(i + 1, juce::dontSendNotification);
@@ -332,6 +337,12 @@ void QuadraSlotBar::selectPresetByName(const juce::String &name) {
       return;
     }
   }
+  currentPresetListIndex = -1;
+  updatingPresetBox = true;
+  presetBox.setSelectedId(0, juce::dontSendNotification);
+  presetBox.setTextWhenNothingSelected(
+      name.isNotEmpty() ? name : TR_ID("quadra:preset.custom", "Custom Multi"));
+  updatingPresetBox = false;
 }
 
 void QuadraSlotBar::refreshFromProcessor() {
@@ -339,6 +350,8 @@ void QuadraSlotBar::refreshFromProcessor() {
   selectedSlot = sel;
   if (activeView != kMultiViewIndex)
     setActiveView(sel);
+
+  selectPresetByName(proc.getMultiName());
 
   brandMark.setInstrument(quadra::engineTypeToInstrument(
       proc.getSlotEngine(sel)));

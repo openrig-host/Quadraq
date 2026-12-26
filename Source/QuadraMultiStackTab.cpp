@@ -194,10 +194,12 @@ void QuadraMultiStackTab::paint(juce::Graphics &g) {
     const bool filled = engine != quadra::EngineType::Empty;
     const juce::Colour slotCol(kSlotColours[static_cast<size_t>(s)]);
 
-    // 1. Left control strip card.
-    g.setColour(juce::Colour(kCard));
+    // 1. Left control strip card (active slots brighter, Empty slots dimmed).
+    g.setColour(filled ? juce::Colour(kCard)
+                       : juce::Colour(kBarBg).brighter(0.03f));
     g.fillRoundedRectangle(ctrlCard.toFloat(), 6.0f);
-    g.setColour(juce::Colour(kBorder));
+    g.setColour(filled ? juce::Colour(kBorder).brighter(0.12f)
+                       : juce::Colour(kBorder).withAlpha(0.50f));
     g.drawRoundedRectangle(ctrlCard.toFloat().reduced(0.5f), 6.0f, 1.0f);
 
     g.setColour(filled ? slotCol : juce::Colour(kRailDim));
@@ -268,14 +270,24 @@ void QuadraMultiStackTab::paint(juce::Graphics &g) {
     g.setColour(slotCol.withAlpha(filled ? 0.92f : 0.35f));
     g.drawRoundedRectangle(zone.toFloat(), 5.0f, 1.5f);
 
-    // Tactile edge drag handles.
-    g.setColour(slotCol);
+    // Tactile edge drag handles with subtle grip dots on active zones.
+    g.setColour(slotCol.withAlpha(filled ? 1.0f : 0.35f));
     g.fillRoundedRectangle(static_cast<float>(zone.getX()),
-                           static_cast<float>(zone.getY() + 4), 4.0f,
+                           static_cast<float>(zone.getY() + 4), 5.0f,
                            static_cast<float>(zone.getHeight() - 8), 2.0f);
-    g.fillRoundedRectangle(static_cast<float>(zone.getRight() - 4),
-                           static_cast<float>(zone.getY() + 4), 4.0f,
+    g.fillRoundedRectangle(static_cast<float>(zone.getRight() - 5),
+                           static_cast<float>(zone.getY() + 4), 5.0f,
                            static_cast<float>(zone.getHeight() - 8), 2.0f);
+    if (filled) {
+      const float cy = static_cast<float>(zone.getCentreY());
+      g.setColour(juce::Colour(0xff14171c).withAlpha(0.75f));
+      for (float dy : {-6.0f, 0.0f, 6.0f}) {
+        g.fillEllipse(static_cast<float>(zone.getX()) + 1.5f, cy + dy - 1.0f,
+                      2.0f, 2.0f);
+        g.fillEllipse(static_cast<float>(zone.getRight() - 3.5f),
+                      cy + dy - 1.0f, 2.0f, 2.0f);
+      }
+    }
 
     // Clean zone label inside the bar when wide enough.
     if (zone.getWidth() >= 96) {

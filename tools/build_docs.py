@@ -24,7 +24,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
-BASE_URL = "https://openrig-host.github.io/Quadra/"
+BASE_URL = "https://openrig-host.github.io/Quadraq/"
 
 LANGS = ["bn", "de", "el", "es", "fr", "hi", "hu", "id", "it", "ja", "ko",
          "ms", "nl", "pa", "pl", "pt", "ru", "th", "tl", "tr", "uk", "vi", "zh"]

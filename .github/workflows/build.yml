@@ -1,4 +1,4 @@
-name: Build Quadra (Windows & macOS AU/VST3/Standalone)
+name: Build Quadraq (Windows & macOS AU/VST3/Standalone)
 
 on:
   push:
@@ -68,7 +68,7 @@ jobs:
             -DJUCE_ROOT=C:/JUCE `
             -DFANFARE_SOURCE_DIR="${{ github.workspace }}/fanfare/Source"
 
-      - name: Build Quadra (VST3, Standalone, Tests)
+      - name: Build Quadraq (VST3, Standalone, Tests)
         shell: pwsh
         run: |
           cmake --build build-win --config Release --parallel
@@ -82,10 +82,10 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist-win | Out-Null
-          Copy-Item -Recurse -Force build-win/FanfareQuadra_artefacts/Release/VST3/Quadra.vst3 dist-win/
-          Copy-Item -Force build-win/FanfareQuadra_artefacts/Release/Standalone/Quadra.exe dist-win/
+          Copy-Item -Recurse -Force build-win/FanfareQuadra_artefacts/Release/VST3/Quadraq.vst3 dist-win/
+          Copy-Item -Force build-win/FanfareQuadra_artefacts/Release/Standalone/Quadraq.exe dist-win/
           $tag = if ("${{ github.ref_type }}" -eq "tag") { "${{ github.ref_name }}" } elseif ("${{ github.event.inputs.release_tag }}") { "${{ github.event.inputs.release_tag }}" } else { "dev" }
-          $zipName = "Quadra-$tag-Windows-x64.zip"
+          $zipName = "Quadraq-$tag-Windows-x64.zip"
           Compress-Archive -Path dist-win\* -DestinationPath $zipName -Force
           Write-Output "win_zip=$zipName" >> $env:GITHUB_OUTPUT
           Write-Output "tag=$tag" >> $env:GITHUB_OUTPUT
@@ -94,7 +94,7 @@ jobs:
       - name: Upload Windows x64 Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Quadra-Windows-x64
+          name: Quadraq-Windows-x64
           path: ${{ steps.win_meta.outputs.win_zip }}
           if-no-files-found: error
 
@@ -179,16 +179,16 @@ jobs:
       - name: Archive macOS Bundles (${{ matrix.arch }})
         run: |
           mkdir -p dist-mac
-          cp -R build-mac/FanfareQuadra_artefacts/Release/AU/Quadra.component dist-mac/
-          cp -R build-mac/FanfareQuadra_artefacts/Release/VST3/Quadra.vst3 dist-mac/
-          cp -R build-mac/FanfareQuadra_artefacts/Release/Standalone/Quadra.app dist-mac/
-          tar -czf "Quadra-macOS-${{ matrix.arch }}.tar.gz" -C dist-mac .
+          cp -R build-mac/FanfareQuadra_artefacts/Release/AU/Quadraq.component dist-mac/
+          cp -R build-mac/FanfareQuadra_artefacts/Release/VST3/Quadraq.vst3 dist-mac/
+          cp -R build-mac/FanfareQuadra_artefacts/Release/Standalone/Quadraq.app dist-mac/
+          tar -czf "Quadraq-macOS-${{ matrix.arch }}.tar.gz" -C dist-mac .
 
       - name: Upload macOS ${{ matrix.arch }} Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Quadra-macOS-${{ matrix.arch }}
-          path: Quadra-macOS-${{ matrix.arch }}.tar.gz
+          name: Quadraq-macOS-${{ matrix.arch }}
+          path: Quadraq-macOS-${{ matrix.arch }}.tar.gz
           if-no-files-found: error
 
   package-macos-universal:
@@ -200,30 +200,30 @@ jobs:
       - name: Download arm64 bundles
         uses: actions/download-artifact@v4
         with:
-          name: Quadra-macOS-arm64
+          name: Quadraq-macOS-arm64
           path: pkg/downloads
 
       - name: Download x86_64 bundles
         uses: actions/download-artifact@v4
         with:
-          name: Quadra-macOS-x86_64
+          name: Quadraq-macOS-x86_64
           path: pkg/downloads
 
       - name: Merge Universal AU & VST3 with lipo
         run: |
           mkdir -p pkg/arm64 pkg/x86_64 pkg/universal
-          tar -xzf pkg/downloads/Quadra-macOS-arm64.tar.gz -C pkg/arm64
-          tar -xzf pkg/downloads/Quadra-macOS-x86_64.tar.gz -C pkg/x86_64
+          tar -xzf pkg/downloads/Quadraq-macOS-arm64.tar.gz -C pkg/arm64
+          tar -xzf pkg/downloads/Quadraq-macOS-x86_64.tar.gz -C pkg/x86_64
 
-          for bundle in Quadra.component Quadra.vst3; do
+          for bundle in Quadraq.component Quadraq.vst3; do
             ditto "pkg/arm64/${bundle}" "pkg/universal/${bundle}"
             lipo -create \
-              -output "pkg/universal/${bundle}/Contents/MacOS/Quadra" \
-              "pkg/arm64/${bundle}/Contents/MacOS/Quadra" \
-              "pkg/x86_64/${bundle}/Contents/MacOS/Quadra"
-            lipo -info "pkg/universal/${bundle}/Contents/MacOS/Quadra"
-            lipo -archs "pkg/universal/${bundle}/Contents/MacOS/Quadra" | grep -qw arm64
-            lipo -archs "pkg/universal/${bundle}/Contents/MacOS/Quadra" | grep -qw x86_64
+              -output "pkg/universal/${bundle}/Contents/MacOS/Quadraq" \
+              "pkg/arm64/${bundle}/Contents/MacOS/Quadraq" \
+              "pkg/x86_64/${bundle}/Contents/MacOS/Quadraq"
+            lipo -info "pkg/universal/${bundle}/Contents/MacOS/Quadraq"
+            lipo -archs "pkg/universal/${bundle}/Contents/MacOS/Quadraq" | grep -qw arm64
+            lipo -archs "pkg/universal/${bundle}/Contents/MacOS/Quadraq" | grep -qw x86_64
           done
 
       - name: Resolve version label & signing eligibility
@@ -242,7 +242,7 @@ jobs:
             TAG="${{ github.event.inputs.release_tag }}"
           fi
           LABEL="${TAG:-dev}"
-          OUT_ZIP="Quadra-${LABEL}-macOS-Universal-AU-VST3.zip"
+          OUT_ZIP="Quadraq-${LABEL}-macOS-Universal-AU-VST3.zip"
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
           echo "out_zip=${OUT_ZIP}" >> "$GITHUB_OUTPUT"
 
@@ -285,7 +285,7 @@ jobs:
             echo "ERROR: Developer ID Application identity not found in keychain"
             exit 1
           fi
-          for bundle in Quadra.component Quadra.vst3; do
+          for bundle in Quadraq.component Quadraq.vst3; do
             codesign --force --deep --options runtime --timestamp --sign "$SIGN_ID" "pkg/universal/${bundle}"
             codesign --verify --deep --strict --verbose=2 "pkg/universal/${bundle}"
           done
@@ -296,7 +296,7 @@ jobs:
             --password "$APPLE_APP_PASSWORD" \
             --wait
           rm -f notarize-submit.zip
-          for bundle in Quadra.component Quadra.vst3; do
+          for bundle in Quadraq.component Quadraq.vst3; do
             xcrun stapler staple "pkg/universal/${bundle}"
           done
           ditto -c -k --sequesterRsrc pkg/universal "${{ steps.meta.outputs.out_zip }}"
@@ -314,7 +314,7 @@ jobs:
       - name: Upload macOS Universal Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Quadra-macOS-Universal-AU-VST3
+          name: Quadraq-macOS-Universal-AU-VST3
           path: ${{ steps.meta.outputs.out_zip }}
           if-no-files-found: error
 

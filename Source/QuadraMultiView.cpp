@@ -28,9 +28,9 @@ QuadraMultiView::QuadraMultiView(QuadraPluginProcessor &p,
     button.setClickingTogglesState(true);
     button.setRadioGroupId(7301);
     button.setColour(juce::TextButton::buttonOnColourId,
-                     juce::Colour(kAccent));
+                     juce::Colour(kCardSelected));
     button.setColour(juce::TextButton::buttonColourId,
-                     juce::Colour(kCard));
+                     juce::Colour(kBarBg));
     button.setColour(juce::TextButton::textColourOffId,
                      juce::Colour(kMutedText));
     button.setColour(juce::TextButton::textColourOnId,
@@ -45,9 +45,22 @@ QuadraMultiView::~QuadraMultiView() = default;
 
 void QuadraMultiView::paint(juce::Graphics &g) {
   g.fillAll(juce::Colour(kBackdrop));
+  // Subtle recessed hardware sub-tab rail.
+  g.setColour(juce::Colour(kBarBg));
+  g.fillRect(0, 0, getWidth(), kHeaderHeight);
   g.setColour(juce::Colour(kBorder));
   g.drawHorizontalLine(kHeaderHeight - 1, 0.0f,
                        static_cast<float>(getWidth()));
+
+  // Crisp amber bottom indicator rail under the active tab.
+  if (activeTabIndex >= 0 && activeTabIndex < kNumTabs) {
+    const auto b = tabButtons[activeTabIndex].getBounds();
+    g.setColour(juce::Colour(kAccent));
+    g.fillRoundedRectangle(static_cast<float>(b.getX() + 6),
+                           static_cast<float>(kHeaderHeight - 3),
+                           static_cast<float>(juce::jmax(12, b.getWidth() - 12)),
+                           2.5f, 1.0f);
+  }
 }
 
 void QuadraMultiView::resized() {

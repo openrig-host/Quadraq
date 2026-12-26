@@ -258,7 +258,7 @@ void QuadraOnboardingOverlay::refreshLocalizedText() {
   switch (currentStep) {
   case Step::Language:
     titleLabel.setText(
-        TR_ID("plugin:onboard_lang_title", "Welcome to Quadra"),
+        TR_ID("plugin:onboard_lang_title", "Welcome to Quadraq"),
         juce::dontSendNotification);
     subtitleLabel.setText(
         TR_ID("plugin:onboard_lang_sub",
@@ -296,7 +296,7 @@ void QuadraOnboardingOverlay::refreshLocalizedText() {
 
   soundsHeadlineLabel.setText(
       TR_ID("plugin:onboard_packs_head",
-            "Recommended: Quadra 2-Pack Starter Library (~2 GB, Free & Commercial-Safe)"),
+            "Recommended: Quadraq 2-Pack Starter Library (~2 GB, Free & Commercial-Safe)"),
       juce::dontSendNotification);
   soundsBodyLabel.setText(
       TR_ID("plugin:onboard_packs_body",
@@ -383,7 +383,7 @@ void QuadraOnboardingOverlay::chooseLibraryFolder() {
         juce::File::getSpecialLocation(juce::File::userDocumentsDirectory);
 
   activeChooser = std::make_shared<juce::FileChooser>(
-      "Choose Folder for Quadra Sound Library", initial);
+      "Choose Folder for Quadraq Sound Library", initial);
   juce::Component::SafePointer<QuadraOnboardingOverlay> safe(this);
   activeChooser->launchAsync(
       juce::FileBrowserComponent::openMode |

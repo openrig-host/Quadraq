@@ -1379,15 +1379,29 @@ int main() {
       auto *quadraEditor = dynamic_cast<QuadraPluginEditor *>(editor.get());
       check(quadraEditor != nullptr, "editor is the Quadra multi-slot editor");
 
-      auto paintEditor = [&editor]() {
+      auto paintEditor = [&editor](const juce::String &dumpName = {}) {
+        editor->setVisible(true);
         juce::Image canvas(juce::Image::ARGB, editor->getWidth(),
-                           editor->getHeight(), true);
+                           editor->getHeight(), true,
+                           juce::SoftwareImageType());
         juce::Graphics g(canvas);
         editor->paintEntireComponent(g, true);
+        if (dumpName.isNotEmpty()) {
+          const auto dir =
+              juce::SystemStats::getEnvironmentVariable("QUADRA_DUMP_UI_DIR", {});
+          if (dir.isNotEmpty()) {
+            juce::File out = juce::File(dir).getChildFile(dumpName);
+            out.deleteFile();
+            if (auto stream = out.createOutputStream()) {
+              juce::PNGImageFormat png;
+              png.writeImageToStream(canvas, *stream);
+            }
+          }
+        }
       };
 
       editor->setSize(1280, 860);
-      paintEditor();
+      paintEditor("quadra_sounds_live.png");
       check(editor->getWidth() == 1280 && editor->getHeight() == 860,
             "editor lays out at its design size");
 
@@ -1429,7 +1443,9 @@ int main() {
           proc->setSlotEngine(0, eng);
           quadraEditor->syncMountedView();
           enginesOk = enginesOk && (quadraEditor->getMountedEngine() == eng);
-          paintEditor();
+          paintEditor(eng == quadra::EngineType::B3Organ
+                          ? "quadra_b3_live.png"
+                          : juce::String());
         }
         check(enginesOk,
               "editor mounts the Empty launcher and all 5 engine faceplates");
@@ -1454,10 +1470,13 @@ int main() {
                     quadra::ui::QuadraMultiView::kSoundsTab,
                 "MULTI workspace defaults to the SOUNDS tab");
           bool tabsOk = true;
+          const char *tabDumps[4] = {nullptr, "quadra_mixer_live.png",
+                                     "quadra_fx_aux_live.png",
+                                     "quadra_stack_live.png"};
           for (int t = 0; t < quadra::ui::QuadraMultiView::kNumTabs; ++t) {
             multiView->setActiveTabIndex(t);
             tabsOk = tabsOk && (multiView->getActiveTabIndex() == t);
-            paintEditor();
+            paintEditor(tabDumps[t] != nullptr ? tabDumps[t] : "");
           }
           check(tabsOk, "MULTI workspace switches SOUNDS/MIXER/FX/STACK tabs");
 
@@ -1470,7 +1489,7 @@ int main() {
             for (int target = 0; target < 4; ++target) {
               fxTab->setTargetIndex(target);
               fxOk = fxOk && (fxTab->getTargetIndex() == target);
-              paintEditor();
+              paintEditor(target == 3 ? "quadra_fx_master_live.png" : "");
             }
           }
           check(fxOk, "FX tab cycles AUX 1/2/3 + MASTER targets");

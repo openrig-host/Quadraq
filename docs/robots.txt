@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://openrig-host.github.io/Quadra/sitemap.xml
+Sitemap: https://openrig-host.github.io/Quadraq/sitemap.xml

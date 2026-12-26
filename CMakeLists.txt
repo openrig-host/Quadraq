@@ -342,7 +342,7 @@ if(APPLE)
 endif()
 
 juce_add_plugin(FanfareQuadra
-    PRODUCT_NAME                  "Quadra"
+    PRODUCT_NAME                  "Quadraq"
     COMPANY_NAME                  "Fanfare"
     BUNDLE_ID                     "com.fanfare.quadra"
     PLUGIN_MANUFACTURER_CODE      Fnfr

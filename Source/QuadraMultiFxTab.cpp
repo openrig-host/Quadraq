@@ -16,7 +16,19 @@ constexpr int kSaveChainButtonW = 92;
 constexpr int kInitButtonW = 48;
 constexpr int kOutComboW = 88;
 constexpr int kBypassButtonW = 44;
-constexpr int kMaxKnobSize = 64;
+constexpr int kMaxKnobSize = 76;
+
+juce::Colour accentForFxType(quadra::FxModuleType type) {
+  switch (type) {
+  case quadra::FxModuleType::Eq3Band:       return juce::Colour(0xffe0b24c);
+  case quadra::FxModuleType::JunoChorus:    return juce::Colour(0xff5ea6d8);
+  case quadra::FxModuleType::PingPongDelay: return juce::Colour(0xffd99b38);
+  case quadra::FxModuleType::LushReverb:    return juce::Colour(0xff6bc286);
+  case quadra::FxModuleType::BusComp:       return juce::Colour(0xffe07a6b);
+  case quadra::FxModuleType::TubeDrive:     return juce::Colour(0xffd67a3a);
+  default:                                  return juce::Colour(kRailDim);
+  }
+}
 
 const char *kTargetIds[QuadraMultiFxTab::kNumTargets] = {
     "quadra:fx.aux1", "quadra:fx.aux2", "quadra:fx.aux3", "quadra:fx.master"};
@@ -160,32 +172,74 @@ public:
     const auto bounds = getLocalBounds().toFloat();
     const auto type =
         quadra::clampFxModuleType(rack.module(moduleIndex).type.load());
-    const bool active =
-        type != quadra::FxModuleType::Empty &&
-        !rack.module(moduleIndex).bypass.load();
+    const bool loaded = (type != quadra::FxModuleType::Empty);
+    const bool active = loaded && !rack.module(moduleIndex).bypass.load();
+    const juce::Colour fxCol = accentForFxType(type);
 
-    g.setColour(juce::Colour(kCard));
+    // Rack unit faceplate surface.
+    if (loaded) {
+      juce::ColourGradient face(juce::Colour(kCard).brighter(0.05f),
+                                bounds.getX(), bounds.getY(),
+                                juce::Colour(kCard).darker(0.10f),
+                                bounds.getX(), bounds.getBottom(), false);
+      g.setGradientFill(face);
+    } else {
+      g.setColour(juce::Colour(kBarBg).brighter(0.02f));
+    }
     g.fillRoundedRectangle(bounds, 6.0f);
-    g.setColour(juce::Colour(kBorder));
+    g.setColour(loaded ? juce::Colour(kBorder).brighter(0.12f)
+                       : juce::Colour(kBorder).withAlpha(0.55f));
     g.drawRoundedRectangle(bounds.reduced(0.5f), 6.0f, 1.0f);
 
-    // Subtle top accent bar when module is loaded and active.
-    g.setColour(active ? juce::Colour(kAccent) : juce::Colour(kRailDim));
-    g.fillRoundedRectangle(bounds.getX() + 10.0f, bounds.getY() + 1.0f,
-                           bounds.getWidth() - 20.0f, 3.0f, 1.5f);
+    // Subtle machined rack corner screws.
+    for (auto pt : {juce::Point<float>(bounds.getX() + 7.0f, bounds.getY() + 7.0f),
+                    juce::Point<float>(bounds.getRight() - 7.0f, bounds.getY() + 7.0f),
+                    juce::Point<float>(bounds.getX() + 7.0f, bounds.getBottom() - 7.0f),
+                    juce::Point<float>(bounds.getRight() - 7.0f, bounds.getBottom() - 7.0f)}) {
+      g.setColour(juce::Colour(0xff0b0e13));
+      g.fillEllipse(pt.x - 2.4f, pt.y - 2.4f, 4.8f, 4.8f);
+      g.setColour(juce::Colour(0xff3a4252));
+      g.drawEllipse(pt.x - 2.2f, pt.y - 2.2f, 4.4f, 4.4f, 0.8f);
+    }
 
-    g.setColour(juce::Colour(kMutedText));
+    // Color-coded top FX family accent rail.
+    g.setColour(active ? fxCol : juce::Colour(kRailDim));
+    g.fillRoundedRectangle(bounds.getX() + 18.0f, bounds.getY() + 1.0f,
+                           bounds.getWidth() - 36.0f, 3.0f, 1.5f);
+
+    // Active / Bypassed LED indicator next to MODULE N.
+    if (!titleBounds.isEmpty()) {
+      const float lx = static_cast<float>(titleBounds.getRight() - 6);
+      const float ly = static_cast<float>(titleBounds.getCentreY());
+      if (active) {
+        g.setColour(fxCol.withAlpha(0.28f));
+        g.fillEllipse(lx - 5.5f, ly - 5.5f, 11.0f, 11.0f);
+      }
+      g.setColour(active ? fxCol : juce::Colour(kDotIdle));
+      g.fillEllipse(lx - 2.5f, ly - 2.5f, 5.0f, 5.0f);
+    }
+
+    g.setColour(juce::Colour(loaded ? kText : kMutedText).withAlpha(0.75f));
     g.setFont(BoutiqueLookAndFeel::condensedFont(10.0f));
     g.drawText(TR_ID("quadra:fx.module", "MODULE") + " " +
                    juce::String(moduleIndex + 1),
-               titleBounds, juce::Justification::centredLeft);
+               titleBounds.withTrimmedLeft(6), juce::Justification::centredLeft);
 
-    if (type == quadra::FxModuleType::Empty) {
-      g.setColour(juce::Colour(kMutedText).withAlpha(0.45f));
+    if (!loaded) {
+      g.setColour(juce::Colour(kMutedText).withAlpha(0.38f));
       g.setFont(BoutiqueLookAndFeel::uiFont(12.0f, false));
       g.drawText(TR_ID("quadra:fx.selectModule", "Select FX module"),
                  gridBounds, juce::Justification::centred);
       return;
+    }
+
+    // Recessed dark hardware sub-panel framing the knob grid.
+    if (!gridBounds.isEmpty()) {
+      auto sub = gridBounds.toFloat().reduced(2.0f, 10.0f);
+      g.setColour(juce::Colour(kBarBg).withAlpha(0.65f));
+      g.fillRoundedRectangle(sub, 6.0f);
+      g.setColour(juce::Colour(kBorder).withAlpha(0.55f));
+      g.drawRoundedRectangle(sub, 6.0f, 1.0f);
     }
 
     const auto *specs = paramsForType(type);

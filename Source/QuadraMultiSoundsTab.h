@@ -2,11 +2,12 @@
 
 #include <JuceHeader.h>
 
+#include <array>
 #include <functional>
 #include <vector>
 
-#include "QuadraSoundCatalog.h"
 #include "QuadraSlotConfig.h"
+#include "QuadraSoundCatalog.h"
 
 class QuadraPluginProcessor;
 
@@ -14,19 +15,17 @@ namespace quadra::ui {
 
 // SOUNDS sub-tab (tab 0) of the MULTI workspace: the unified cross-engine
 // sound browser. Layout:
-//   - Top target-slot strip (44 px): 4 clickable slot cards with colored
-//     accent rails + a right-aligned Edit Slot button (double-clicking a
-//     card also jumps to that slot's faceplate via onEditSlot).
-//   - Left filter rail (186 px): engine pills (All, Multis, Tapedeck,
-//     B3 Organ, E-Piano, Poloshirt FM, Hairspray VA) and category pills.
-//   - Right panel: search field, live match count, User Only toggle,
-//     Clear button and a scrollable sound list (34 px rows with engine
-//     badge, name, category + provenance and a Load pill). Clicking a row
-//     or pressing Enter loads the sound into the target slot.
+//   - Top target-slot strip (50 px): 4 clickable hardware-pad slot cards with
+//     colored accent rails + loaded sound name + right-aligned Edit Slot button.
+//   - Left column (268 px): Selected Sound hero photo card (resolved via
+//     Fanfare::NowPlayingThumbs) with Load CTA, followed by compact 2-column
+//     ENGINE and CATEGORY filter chip grids with clear section headers.
+//   - Right panel: search field, live match count, User Only toggle, Clear
+//     button, column header bar, and a virtualized 2-column sound card grid
+//     with hover-only Load affordances.
 //
 // All catalog scanning and preset loading happens on the message thread.
-class QuadraMultiSoundsTab : public juce::Component,
-                             private juce::Timer {
+class QuadraMultiSoundsTab : public juce::Component, private juce::Timer {
 public:
   QuadraMultiSoundsTab(QuadraPluginProcessor &proc,
                        std::function<void(int)> onEditSlot);
@@ -50,23 +49,28 @@ public:
   // -1 = All, 0..8 = index into QuadraSoundCatalog::categories().
   void setCategoryFilter(int filter);
   void setUserOnly(bool shouldBeUserOnly);
-  // Loads the currently selected row into the target slot (Enter key path).
+  // Loads the currently selected sound into the target slot (Enter key path).
   bool loadSelectedRow();
-  // Direct row load used by the list model (single click / Load pill).
-  bool loadRow(int row);
+  // Direct filtered-index load (single click / Load pill / tests).
+  bool loadRow(int filteredIndex);
 
-  static constexpr int kStripHeight = 44;
-  static constexpr int kRailWidth = 186;
-  static constexpr int kRowHeight = 34;
+  static constexpr int kStripHeight = 50;
+  static constexpr int kLeftColWidth = 268;
+  static constexpr int kPreviewCardHeight = 216;
+  static constexpr int kGridRowHeight = 46;
+  static constexpr int kGridCols = 2;
 
 private:
-  class SoundListModel;
+  class SoundGridModel;
   class SoundsListBox;
 
   void timerCallback() override;
   void reapplyFilters();
+  void selectFilteredIndex(int idx);
+  void updatePreviewTarget();
   juce::Rectangle<int> slotCardBounds(int slot) const;
   int slotCardAt(juce::Point<int> pos) const;
+  juce::Image resolveThumbnailImage(const QuadraSoundEntry &e);
 
   QuadraPluginProcessor &proc;
   std::function<void(int)> onEditSlot;
@@ -78,17 +82,29 @@ private:
   int engineFilter = -1;   // -1 All, 0 Multis, 1..5 EngineType
   int categoryFilter = -1; // -1 All, 0..8 categories()
   bool userOnly = false;
+  int selectedFilteredIdx = 0;
+  int hoveredFilteredIdx = -1;
+  std::array<juce::String, kNumSlots> slotLoadedNames;
+
+  // Layout bounds cached in resized() for custom painting.
+  juce::Rectangle<int> previewCardBounds;
+  juce::Rectangle<int> engineHeaderBounds;
+  juce::Rectangle<int> categoryHeaderBounds;
+  juce::Rectangle<int> colHeaderBounds;
 
   juce::TextButton editSlotButton;
-  juce::TextButton enginePills[7];   // All, Multis, 5 engines
-  juce::TextButton categoryPills[10]; // All + 9 categories
+  juce::TextButton previewLoadButton;
+  juce::TextButton enginePills[7];    // All, Multis, 5 engines
+  juce::TextButton categoryPills[10]; // All + 9 categories (index 1 hidden)
   juce::TextEditor searchBox;
   juce::Label countLabel;
   juce::ToggleButton userOnlyToggle;
   juce::TextButton clearButton;
   juce::Label emptyLabel;
   std::unique_ptr<SoundsListBox> listBox;
-  std::unique_ptr<SoundListModel> listModel;
+  std::unique_ptr<SoundGridModel> listModel;
+
+  std::map<juce::String, juce::Image> thumbCache;
 
   JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(QuadraMultiSoundsTab)
 };

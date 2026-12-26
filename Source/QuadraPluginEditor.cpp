@@ -20,7 +20,7 @@ QuadraPluginEditor::QuadraPluginEditor(QuadraPluginProcessor &p)
     : juce::AudioProcessorEditor(p),
       proc(p),
       slotBar(p),
-      footerBar("Quadra") {
+      footerBar("Quadraq") {
   // Seed bundled i18n catalogs and initialise Fanfare::I18n on the message
   // thread before constructing any live boutique component.
   quadra::i18n::ensureInitialised();
@@ -132,7 +132,10 @@ void QuadraPluginEditor::showWalkthrough() {
     QuadraWalkthroughOverlay::Callbacks cbs;
     cbs.onSelectInstrument = [this](quadra::Instrument inst) {
       // The walkthrough drives the currently selected slot's engine so the
-      // mounted faceplate follows along.
+      // mounted faceplate follows along. Stops that target the faceplate must
+      // leave the MULTI workspace (the default view) so the real boutique
+      // faceplate is mounted behind the spotlight.
+      setMultiWorkspaceActive(false);
       proc.setSlotEngine(proc.getSelectedSlot(),
                          quadra::instrumentToEngineType(inst));
       syncMountedView();

@@ -3,6 +3,9 @@
 #include "MidiLearnBus.h"
 #include "QuadraFxChainPreset.h"
 #include "QuadraPluginEditor.h"
+#include "SoundLibrary/SoundLibraryStore.h"
+#include "SoundLibrary/SoundLibraryUserPatches.h"
+#include "Synth/SoundFont/ui/QuadraUserPatchIO.h"
 
 namespace {
 
@@ -30,6 +33,36 @@ juce::AudioProcessorValueTreeState::ParameterLayout buildLayout() {
   return layout;
 }
 
+bool loadDefaultChateauPiano(QuadraMultiRack &rack) {
+  auto &store = Fanfare::UserSoundPatchStore::getInstance();
+  store.refresh(Fanfare::SoundLibraryStore::getInstance().libraryRoot());
+  const auto patches = store.patches();
+  const Fanfare::UserSoundPatch *found = nullptr;
+  for (const auto &p : patches) {
+    if (p.name.equalsIgnoreCase("Fanfare Grand (Chateau Piano)")) {
+      found = &p;
+      break;
+    }
+  }
+  if (found == nullptr) {
+    for (const auto &p : patches) {
+      if (p.name.containsIgnoreCase("chateau")) {
+        found = &p;
+        break;
+      }
+    }
+  }
+  if (found == nullptr)
+    return false;
+  const juce::File sf2(found->sf2Path);
+  if (!sf2.existsAsFile())
+    return false;
+  auto &sf = rack.getSoundFontEngine(0);
+  sf.enabled.store(true, std::memory_order_release);
+  sf.applyState(Fanfare::QuadraUserPatchIO::buildProcessorState(*found, sf2));
+  return true;
+}
+
 } // namespace
 
 QuadraPluginProcessor::QuadraPluginProcessor()
@@ -50,6 +83,7 @@ QuadraPluginProcessor::QuadraPluginProcessor()
   invalidateParameterCache();
   syncParameters(); // push APVTS defaults into the slot routing atomics
   captureParameterCache();
+  loadDefaultChateauPiano(*rack);
 }
 
 QuadraPluginProcessor::~QuadraPluginProcessor() = default;
@@ -182,6 +216,7 @@ void QuadraPluginProcessor::applyInitMultiDefaults(bool resetMaster) {
       strip.eqEnabled.store(true, std::memory_order_release);
     }
     multiName = "Init: Tapedeck";
+    loadDefaultChateauPiano(*rack);
   }
   sendChangeMessage();
 }

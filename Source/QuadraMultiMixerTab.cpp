@@ -134,10 +134,19 @@ public:
         proc.getSlotEngine(slot) != quadra::EngineType::Empty;
     const auto slotCol = juce::Colour(kSlotColours[static_cast<size_t>(slot)]);
 
-    // Card surface + hairline border.
-    g.setColour(juce::Colour(kCard));
+    // Console strip surface (subtle gradient on active slots, dimmed on Empty).
+    if (filled) {
+      juce::ColourGradient stripG(juce::Colour(kCard).brighter(0.05f),
+                                  bounds.getX(), bounds.getY(),
+                                  juce::Colour(kCard).darker(0.08f),
+                                  bounds.getX(), bounds.getBottom(), false);
+      g.setGradientFill(stripG);
+    } else {
+      g.setColour(juce::Colour(kBarBg).brighter(0.03f));
+    }
     g.fillRoundedRectangle(bounds, 6.0f);
-    g.setColour(juce::Colour(kBorder));
+    g.setColour(filled ? juce::Colour(kBorder).brighter(0.12f)
+                       : juce::Colour(kBorder).withAlpha(0.55f));
     g.drawRoundedRectangle(bounds.reduced(0.5f), 6.0f, 1.0f);
 
     // Left slot accent rail.
@@ -186,10 +195,29 @@ public:
       g.drawText(summary, zoneSummaryBounds, juce::Justification::centredLeft);
     }
 
+    // Fader dB scale tick marks along the level fader trough.
+    if (!levelSlider.getBounds().isEmpty()) {
+      const auto fb = levelSlider.getBounds().toFloat().reduced(8.0f, 0.0f);
+      const float tickY = fb.getCentreY() + 10.0f;
+      struct DbTick { float norm; const char *lbl; };
+      static constexpr DbTick kTicks[5] = {
+          {0.00f, "-inf"}, {0.25f, "-12"}, {0.50f, "-6"}, {0.80f, "0"}, {1.00f, "+2"}};
+      g.setFont(BoutiqueLookAndFeel::monoFont(8.5f, false));
+      for (const auto &tk : kTicks) {
+        const float tx = fb.getX() + tk.norm * fb.getWidth();
+        g.setColour(juce::Colour(kBorder).withAlpha(filled ? 0.9f : 0.4f));
+        g.drawVerticalLine(static_cast<int>(std::round(tx)), tickY - 3.0f, tickY);
+        g.setColour(juce::Colour(kMutedText).withAlpha(filled ? 0.65f : 0.30f));
+        g.drawText(tk.lbl, static_cast<int>(tx - 16.0f),
+                   static_cast<int>(tickY + 1.0f), 32, 11,
+                   juce::Justification::centred);
+      }
+    }
+
     // Fader dB readout.
     if (!dbReadoutBounds.isEmpty()) {
       const float lvl = static_cast<float>(levelSlider.getValue());
-      g.setColour(juce::Colour(kText));
+      g.setColour(juce::Colour(filled ? kText : kMutedText));
       g.setFont(BoutiqueLookAndFeel::monoFont(10.5f, false));
       g.drawText(gainToDbString(lvl), dbReadoutBounds,
                  juce::Justification::centredRight);

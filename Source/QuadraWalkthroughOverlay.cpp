@@ -78,14 +78,15 @@ QuadraWalkthroughOverlay::QuadraWalkthroughOverlay(Callbacks cbs)
 
 void QuadraWalkthroughOverlay::populateStops() {
   stops = {
-      {"plugin:tour_bar_title",
-       "5-in-1 Instrument Switcher",
-       "plugin:tour_bar_body",
-       "Switch between all five Fanfare instruments right here - or automate "
-       "the Instrument parameter from your DAW. Switching cleanly silences the "
-       "previous engine so notes never hang.",
+      {"quadra:tour.multiTitle",
+       "4-Slot Multi Workstation & Sounds Browser",
+       "quadra:tour.multiBody",
+       "Switch between Slots 1-4 and the MULTI workspace (SOUNDS, MIXER, FX, "
+       "STACK) right here. Browse 700+ presets across all five engines in "
+       "SOUNDS, drag key splits in STACK, and shape Out A with 3 Aux FX racks "
+       "and the 10-band Master EQ.",
        TargetRegion::TopBar,
-       true,
+       false,
        quadra::Instrument::SoundFont},
 
       {"plugin:tour_sf2_title",

@@ -165,9 +165,9 @@ juce::var QuadraMultiPreset::getFactoryPresetState(int factoryIndex) {
   case 0:
     return makeMulti(factoryNames()[0], {makeSlot(EngineType::SoundFont)});
   case 1:
-    // Flagship B3 factory preset loaded out of the box.
+    // Default B3 factory preset loaded out of the box.
     return makeMulti(factoryNames()[1],
-                     {makeB3Slot("Crowded Home")});
+                     {makeB3Slot("vibe coda")});
   case 2:
     return makeMulti(factoryNames()[2], {makeSlot(EngineType::EpPiano)});
   case 3:
