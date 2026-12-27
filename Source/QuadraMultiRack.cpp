@@ -194,6 +194,26 @@ bool QuadraMultiRack::isEngineEnabled(int slot,
   return false;
 }
 
+namespace {
+// Per-engine output trim so all 6 Quadraq engines sit around -10 dBFS peak /
+// -22 dBFS RMS without changing Fanfare's shared engine DSP code.
+// Derived from Quadra_render_test --audit-levels (771 entries @ vel 100).
+constexpr float engineGainTrim(quadra::EngineType engine) noexcept {
+  switch (engine) {
+  case quadra::EngineType::SoundFont: return 0.5957f; // -4.5 dB (was -5.3 dBFS med)
+  case quadra::EngineType::Grand73:   return 0.5957f; // -4.5 dB (matches SoundFont)
+  case quadra::EngineType::EpPiano:   return 0.6683f; // -3.5 dB (was -6.3 dBFS med)
+  case quadra::EngineType::B3Organ:   return 1.9953f; // +6.0 dB (was -16.2 dBFS med)
+  case quadra::EngineType::FmSynth:   return 1.7783f; // +5.0 dB (was -16.2 dBFS med, max -5.1)
+  case quadra::EngineType::VaSynth:   return 1.9953f; // +6.0 dB (was -16.1 dBFS med)
+  case quadra::EngineType::Empty:
+  case quadra::EngineType::Count:
+    return 1.0f;
+  }
+  return 1.0f;
+}
+} // namespace
+
 void QuadraMultiRack::processEngineChunk(int slot, quadra::EngineType engine,
                                          juce::AudioBuffer<float> &view,
                                          juce::MidiBuffer &midi) {
@@ -220,8 +240,11 @@ void QuadraMultiRack::processEngineChunk(int slot, quadra::EngineType engine,
     break;
   case quadra::EngineType::Empty:
   case quadra::EngineType::Count:
-    break;
+    return;
   }
+  const float trim = engineGainTrim(engine);
+  if (trim != 1.0f)
+    view.applyGain(0, view.getNumSamples(), trim);
 }
 
 juce::var QuadraMultiRack::getEngineState(int index) const {

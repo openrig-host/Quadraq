@@ -35,15 +35,16 @@ juce::String normalizeCategory(EngineType engine, bool isMulti,
   const auto nameHas = [&nameLower](const char *k) { return nameLower.contains(k); };
   const auto has = [&text](const char *k) { return text.contains(k); };
 
-  // Check explicit guitar/drum/organ/brass names first so mis-tagged
+  // Check explicit guitar/EP/organ/brass/drum names first so mis-tagged
   // bundled categoryTokens (like "piano_keys" on guitars/organs) never win.
   if (nameHas("guitar") || nameHas("strat") || nameHas("tele") ||
       nameHas("nashville") || nameHas("banjo") || nameHas("mandolin") ||
       nameHas("ukulele") || nameHas("pluck") || nameHas("harp"))
     return "Guitars & Plucked";
-  if (nameHas("drum") || nameHas("perc") || nameHas("hi-hat") ||
-      nameHas("snare") || nameHas("timpani"))
-    return "Drums & Perc";
+  if (nameHas("electric piano") || nameHas("clav") || nameHas("rhodes") ||
+      nameHas("wurl") || nameHas("e.piano") || nameHas("epiano") ||
+      nameHas(" ep") || nameLower.endsWith(" ep"))
+    return "Electric Piano";
   if (nameHas("pipe organ") || nameHas("b3") || nameHas("organ") ||
       nameHas("drawbar") || nameHas("accordion") || nameHas("harmonium"))
     return "Organs";
@@ -51,6 +52,9 @@ juce::String normalizeCategory(EngineType engine, bool isMulti,
       nameHas("trombone") || nameHas("sax") || nameHas("flute") ||
       nameHas("tuba") || nameHas("woodwind"))
     return "Brass & Winds";
+  if (nameHas("drum") || nameHas("perc") || nameHas("hi-hat") ||
+      nameHas("snare") || nameHas("timpani"))
+    return "Drums & Perc";
 
   if (has("electric piano") || has("clav") || has("rhodes") ||
       has("wurl") || has("e.piano") || has("epiano"))
