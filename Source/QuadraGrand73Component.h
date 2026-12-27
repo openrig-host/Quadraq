@@ -31,6 +31,7 @@ public:
   void mouseDown(const juce::MouseEvent &e) override;
   void mouseDrag(const juce::MouseEvent &e) override;
   void mouseUp(const juce::MouseEvent &e) override;
+  void mouseDoubleClick(const juce::MouseEvent &e) override;
 
 private:
   class Grand73LookAndFeel;
@@ -40,7 +41,9 @@ private:
   void refreshFromEngine();
   int keyAtPoint(juce::Point<int> p) const;
   void paintKeyboard(juce::Graphics &g, juce::Rectangle<int> area) const;
-  void applyVelocityDrag(float localY);
+  void applyVelocityDrag(juce::Point<float> localPt);
+  int eqBandAtPoint(juce::Point<float> p) const;
+  void applyEqDrag(int band, float localY);
 
   quadra::Grand73Processor &engine;
   std::unique_ptr<Grand73LookAndFeel> laf;
@@ -73,6 +76,7 @@ private:
   float animPhase = 0.0f;
   int mouseHeldNote = -1;
   bool draggingVelCurve = false;
+  int draggingEqBand = -1;
 
   // Layout bounds
   juce::Rectangle<int> headerBounds, bannerBounds, baysBounds, keyboardBounds;

@@ -105,20 +105,25 @@ public:
     micRoomPerspective.store(p.roomPerspective, std::memory_order_release);
     velCurveMode.store(p.velMode, std::memory_order_release);
     velCurve.store(p.velCurve, std::memory_order_release);
+    velMidX.store(0.5f, std::memory_order_release);
     velMin.store(p.velMin, std::memory_order_release);
     velMax.store(p.velMax, std::memory_order_release);
     halfPedal.store(p.halfPedal, std::memory_order_release);
     cc67Soft.store(p.cc67Soft, std::memory_order_release);
   }
 
-  // Velocity shaping curve (exposed for UI curve visualization + unit tests).
+  // Velocity shaping curve (2-axis knee: velMidX shifts knee horizontally,
+  // velCurve + velCurveMode shape curvature vertically; strictly monotonic).
   float shapeVelocityNorm(float inNorm) const noexcept {
     const float x = juce::jlimit(0.0f, 1.0f, inNorm);
+    const float mx = juce::jlimit(0.15f, 0.85f, velMidX.load(std::memory_order_relaxed));
+    const float xWarpExp = std::log(0.5f) / std::log(mx);
+    const float xw = (x > 0.0f) ? std::pow(x, xWarpExp) : 0.0f;
     const int mode = velCurveMode.load(std::memory_order_relaxed);
     const float fine = juce::jlimit(-1.0f, 1.0f, velCurve.load(std::memory_order_relaxed));
     const float baseExp = (mode == 0) ? 0.65f : (mode == 2 ? 1.55f : 1.0f);
     const float expVal = juce::jlimit(0.35f, 2.8f, baseExp * std::pow(2.0f, fine * 0.85f));
-    const float curved = std::pow(x, expVal);
+    const float curved = std::pow(xw, expVal);
     const float lo = static_cast<float>(juce::jlimit(1, 126, velMin.load(std::memory_order_relaxed))) / 127.0f;
     const float hi = static_cast<float>(juce::jlimit(2, 127, velMax.load(std::memory_order_relaxed))) / 127.0f;
     return juce::jlimit(0.01f, 1.0f, lo + curved * juce::jmax(0.01f, hi - lo));
@@ -343,6 +348,7 @@ public:
     o->setProperty("micRoomPerspective", micRoomPerspective.load(std::memory_order_relaxed));
     o->setProperty("velCurveMode", velCurveMode.load(std::memory_order_relaxed));
     o->setProperty("velCurve", static_cast<double>(velCurve.load(std::memory_order_relaxed)));
+    o->setProperty("velMidX", static_cast<double>(velMidX.load(std::memory_order_relaxed)));
     o->setProperty("velMin", velMin.load(std::memory_order_relaxed));
     o->setProperty("velMax", velMax.load(std::memory_order_relaxed));
     o->setProperty("halfPedal", halfPedal.load(std::memory_order_relaxed));
@@ -372,6 +378,7 @@ public:
     micRoomPerspective.store(static_cast<bool>(v.getProperty("micRoomPerspective", false)), std::memory_order_release);
     velCurveMode.store(juce::jlimit(0, 2, static_cast<int>(v.getProperty("velCurveMode", 1))), std::memory_order_release);
     velCurve.store(static_cast<float>(static_cast<double>(v.getProperty("velCurve", 0.0))), std::memory_order_release);
+    velMidX.store(juce::jlimit(0.15f, 0.85f, static_cast<float>(static_cast<double>(v.getProperty("velMidX", 0.5)))), std::memory_order_release);
     velMin.store(juce::jlimit(1, 126, static_cast<int>(v.getProperty("velMin", 1))), std::memory_order_release);
     velMax.store(juce::jlimit(2, 127, static_cast<int>(v.getProperty("velMax", 127))), std::memory_order_release);
     halfPedal.store(static_cast<bool>(v.getProperty("halfPedal", true)), std::memory_order_release);
@@ -402,6 +409,7 @@ public:
 
   std::atomic<int> velCurveMode{1};
   std::atomic<float> velCurve{0.0f};
+  std::atomic<float> velMidX{0.5f};
   std::atomic<int> velMin{1};
   std::atomic<int> velMax{127};
   std::atomic<int> cc64Sustain{64};

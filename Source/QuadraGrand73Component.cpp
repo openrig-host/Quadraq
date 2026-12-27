@@ -853,12 +853,14 @@ void QuadraGrand73Component::paint(juce::Graphics &g) {
     for (int b = 0; b < 5; ++b) {
       const float nx = plot.getX() + nodeX[b] * plot.getWidth();
       const float ny = plot.getCentreY() - (nodeDb[b] / 12.0f) * (plot.getHeight() * 0.45f);
-      g.setColour(eqCol.withAlpha(0.32f));
-      g.fillEllipse(nx - 6.5f, ny - 6.5f, 13.0f, 13.0f);
+      const bool active = (draggingEqBand == b);
+      g.setColour(eqCol.withAlpha(active ? 0.55f : 0.32f));
+      const float haloR = active ? 8.5f : 6.5f;
+      g.fillEllipse(nx - haloR, ny - haloR, haloR * 2.0f, haloR * 2.0f);
       g.setColour(juce::Colour(0xff14110c));
       g.fillEllipse(nx - 3.6f, ny - 3.6f, 7.2f, 7.2f);
-      g.setColour(eqCol.brighter(0.2f));
-      g.drawEllipse(nx - 3.6f, ny - 3.6f, 7.2f, 7.2f, 1.5f);
+      g.setColour(eqCol.brighter(active ? 0.45f : 0.2f));
+      g.drawEllipse(nx - 3.6f, ny - 3.6f, 7.2f, 7.2f, active ? 2.0f : 1.5f);
     }
     drawDiagonalGlassSheen(g, inner);
   }
@@ -948,11 +950,13 @@ void QuadraGrand73Component::paint(juce::Graphics &g) {
     g.setColour(juce::Colour(0xfff5b242));
     g.strokePath(curve, juce::PathStrokeType(2.0f));
 
-    // Draggable glowing center node at x = 0.5
-    const float midX = plot.getCentreX();
-    const float midY = plot.getBottom() - engine.shapeVelocityNorm(0.5f) * plot.getHeight();
-    g.setColour(juce::Colour(0x45ffbe48));
-    g.fillEllipse(midX - 7.5f, midY - 7.5f, 15.0f, 15.0f);
+    // 2-axis draggable glowing knee node at (velMidX, shapeVelocityNorm(velMidX))
+    const float mxNorm = juce::jlimit(0.15f, 0.85f, engine.velMidX.load());
+    const float midX = plot.getX() + mxNorm * plot.getWidth();
+    const float midY = plot.getBottom() - engine.shapeVelocityNorm(mxNorm) * plot.getHeight();
+    const float haloR = draggingVelCurve ? 9.5f : 7.5f;
+    g.setColour(juce::Colour(draggingVelCurve ? 0x65ffbe48 : 0x45ffbe48));
+    g.fillEllipse(midX - haloR, midY - haloR, haloR * 2.0f, haloR * 2.0f);
     g.setColour(juce::Colour(0xffffe2a0));
     g.fillEllipse(midX - 3.6f, midY - 3.6f, 7.2f, 7.2f);
     drawDiagonalGlassSheen(g, inner);
@@ -1139,22 +1143,71 @@ int QuadraGrand73Component::keyAtPoint(juce::Point<int> p) const {
   return -1;
 }
 
-void QuadraGrand73Component::applyVelocityDrag(float localY) {
+void QuadraGrand73Component::applyVelocityDrag(juce::Point<float> localPt) {
   const auto plot = velOledBounds.toFloat().reduced(10.0f, 10.0f);
+  const float mx = juce::jlimit(0.15f, 0.85f,
+                                (localPt.x - plot.getX()) /
+                                    juce::jmax(1.0f, plot.getWidth()));
   const float norm = 1.0f - juce::jlimit(0.05f, 0.95f,
-                                         (localY - plot.getY()) /
+                                         (localPt.y - plot.getY()) /
                                              juce::jmax(1.0f, plot.getHeight()));
   // Map vertical drag into velCurve [-1..+1] (higher y -> softer / convex).
   const float curveVal = juce::jlimit(-1.0f, 1.0f, (0.5f - norm) * 2.2f);
+  engine.velMidX.store(mx, std::memory_order_release);
   engine.velCurve.store(curveVal, std::memory_order_release);
   velKnobs[0].setValue(curveVal, juce::dontSendNotification);
   repaint();
 }
 
+int QuadraGrand73Component::eqBandAtPoint(juce::Point<float> p) const {
+  if (!eqOledBounds.toFloat().contains(p))
+    return -1;
+  const auto inner = eqOledBounds.toFloat().reduced(3.0f);
+  const auto plot = inner.withTrimmedLeft(38.0f).withTrimmedRight(8.0f)
+                         .withTrimmedTop(10.0f).withTrimmedBottom(20.0f);
+  const float nodeX[5] = {0.12f, 0.30f, 0.54f, 0.76f, 0.92f};
+  int best = 0;
+  float bestDist = 1.0e9f;
+  for (int b = 0; b < 5; ++b) {
+    const float nx = plot.getX() + nodeX[b] * plot.getWidth();
+    const float d = std::fabs(p.x - nx);
+    if (d < bestDist) {
+      bestDist = d;
+      best = b;
+    }
+  }
+  return best;
+}
+
+void QuadraGrand73Component::applyEqDrag(int band, float localY) {
+  if (band < 0 || band >= 5)
+    return;
+  const auto inner = eqOledBounds.toFloat().reduced(3.0f);
+  const auto plot = inner.withTrimmedLeft(38.0f).withTrimmedRight(8.0f)
+                         .withTrimmedTop(10.0f).withTrimmedBottom(20.0f);
+  const float halfSpan = juce::jmax(1.0f, plot.getHeight() * 0.45f);
+  const float db =
+      juce::jlimit(-12.0f, 12.0f, ((plot.getCentreY() - localY) / halfSpan) * 12.0f);
+  const float snapped = std::round(db * 10.0f) * 0.1f;
+  std::atomic<float> *targets[5] = {&engine.eqLowDb, &engine.eqLowMidDb,
+                                    &engine.eqHighMidDb, &engine.eqHighDb,
+                                    &engine.eqAirDb};
+  targets[band]->store(snapped, std::memory_order_release);
+  eqKnobs[static_cast<size_t>(band)].setValue(snapped,
+                                              juce::dontSendNotification);
+  repaint();
+}
+
 void QuadraGrand73Component::mouseDown(const juce::MouseEvent &e) {
+  const int eqBand = eqBandAtPoint(e.position);
+  if (eqBand >= 0) {
+    draggingEqBand = eqBand;
+    applyEqDrag(eqBand, e.position.y);
+    return;
+  }
   if (velOledBounds.contains(e.getPosition())) {
     draggingVelCurve = true;
-    applyVelocityDrag(e.position.y);
+    applyVelocityDrag(e.position);
     return;
   }
   const int note = keyAtPoint(e.getPosition());
@@ -1166,8 +1219,12 @@ void QuadraGrand73Component::mouseDown(const juce::MouseEvent &e) {
 }
 
 void QuadraGrand73Component::mouseDrag(const juce::MouseEvent &e) {
+  if (draggingEqBand >= 0) {
+    applyEqDrag(draggingEqBand, e.position.y);
+    return;
+  }
   if (draggingVelCurve) {
-    applyVelocityDrag(e.position.y);
+    applyVelocityDrag(e.position);
     return;
   }
   const int note = keyAtPoint(e.getPosition());
@@ -1180,10 +1237,34 @@ void QuadraGrand73Component::mouseDrag(const juce::MouseEvent &e) {
 }
 
 void QuadraGrand73Component::mouseUp(const juce::MouseEvent &) {
+  if (draggingEqBand >= 0) {
+    draggingEqBand = -1;
+    repaint();
+  }
   draggingVelCurve = false;
   if (mouseHeldNote >= 0) {
     engine.pushUiNote(mouseHeldNote, false);
     mouseHeldNote = -1;
+    repaint();
+  }
+}
+
+void QuadraGrand73Component::mouseDoubleClick(const juce::MouseEvent &e) {
+  if (velOledBounds.contains(e.getPosition())) {
+    engine.velMidX.store(0.5f, std::memory_order_release);
+    engine.velCurve.store(0.0f, std::memory_order_release);
+    velKnobs[0].setValue(0.0, juce::dontSendNotification);
+    repaint();
+    return;
+  }
+  const int eqBand = eqBandAtPoint(e.position);
+  if (eqBand >= 0) {
+    std::atomic<float> *targets[5] = {&engine.eqLowDb, &engine.eqLowMidDb,
+                                      &engine.eqHighMidDb, &engine.eqHighDb,
+                                      &engine.eqAirDb};
+    targets[eqBand]->store(0.0f, std::memory_order_release);
+    eqKnobs[static_cast<size_t>(eqBand)].setValue(0.0,
+                                                  juce::dontSendNotification);
     repaint();
   }
 }
