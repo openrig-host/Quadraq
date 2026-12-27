@@ -35,6 +35,9 @@
 #include "QuadraPluginProcessor.h"
 #include "QuadraSlotConfig.h"
 #include "QuadraSoundCatalog.h"
+#include "SoundLibrary/SoundLibraryStore.h"
+#include "SoundLibrary/SoundLibraryUserPatches.h"
+#include "Synth/SoundFont/ui/QuadraUserPatchIO.h"
 
 namespace {
 
@@ -134,8 +137,224 @@ void noteOff(juce::MidiBuffer &midi, int channel, int note) {
 
 } // namespace
 
-int main() {
+void runLevelAudit(const juce::File &csvOut) {
+  auto proc = std::make_unique<QuadraPluginProcessor>();
+  proc->prepareToPlay(kSampleRate, kBlockSize);
+
+  const auto catalog = quadra::QuadraSoundCatalog::buildCatalog(*proc);
+  std::printf("Quadraq Patch Level Audit: %d entries -> %s\n",
+              (int)catalog.size(), csvOut.getFullPathName().toRawUTF8());
+
+  struct AuditRow {
+    juce::String engine;
+    juce::String category;
+    juce::String name;
+    float peakDb = -120.0f;
+    float rmsDb = -120.0f;
+    int nonFinite = 0;
+    const char *status = "OK";
+  };
+
+  auto toDb = [](float lin) -> float {
+    return lin > 1.0e-6f ? 20.0f * std::log10(lin) : -120.0f;
+  };
+
+  std::vector<AuditRow> rows;
+  rows.reserve(catalog.size());
+
+  const int chordNotes[4] = {48, 52, 55, 60}; // C3 E3 G3 C4
+  const int holdBlocks = 150;                 // ~0.8s @ 256 / 48kHz
+  const int tailBlocks = 38;                  // ~0.2s release
+  juce::AudioBuffer<float> buffer(2, kBlockSize);
+  juce::MidiBuffer midi;
+
+  int nClip = 0, nHot = 0, nQuiet = 0, nSilent = 0, nBad = 0, nOk = 0;
+
+  for (size_t idx = 0; idx < catalog.size(); ++idx) {
+    const auto &e = catalog[idx];
+    if (e.isMulti)
+      continue;
+
+    proc->applyInitMultiDefaults();
+    proc->setSlotEngine(0, quadra::EngineType::Empty);
+    flushAll(*proc);
+
+    bool loaded = false;
+    if (e.engine == quadra::EngineType::SoundFont) {
+      // Load synchronously in the headless audit (no message loop running).
+      auto &store = Fanfare::UserSoundPatchStore::getInstance();
+      if (store.patches().empty())
+        store.refresh(Fanfare::SoundLibraryStore::getInstance().libraryRoot());
+      const auto patches = store.patches();
+      const Fanfare::UserSoundPatch *found = nullptr;
+      for (const auto &p : patches) {
+        if (p.name.equalsIgnoreCase(e.name)) {
+          found = &p;
+          break;
+        }
+      }
+      if (found != nullptr) {
+        const juce::File sf2(found->sf2Path);
+        if (sf2.existsAsFile()) {
+          auto &sf = proc->getRack().getSoundFontEngine(0);
+          sf.enabled.store(true, std::memory_order_release);
+          sf.applyState(Fanfare::QuadraUserPatchIO::buildProcessorState(*found, sf2));
+          for (int wait = 0; wait < 200; ++wait) {
+            if (!sf.layer(0).isLoadInProgress() && sf.layer(0).isLoaded())
+              break;
+            juce::Thread::sleep(10);
+          }
+          proc->setSlotEngine(0, quadra::EngineType::SoundFont);
+          loaded = sf.layer(0).isLoaded();
+        }
+      }
+    } else {
+      loaded = quadra::QuadraSoundCatalog::loadEntry(*proc, 0, e);
+      if (e.engine == quadra::EngineType::Grand73) {
+        auto &sf = proc->getRack().getSoundFontEngine(0);
+        for (int wait = 0; wait < 300; ++wait) {
+          if (!sf.layer(0).isLoadInProgress() && sf.layer(0).isLoaded())
+            break;
+          juce::Thread::sleep(10);
+        }
+      }
+    }
+
+    if (!loaded) {
+      AuditRow r;
+      r.engine = quadra::engineTypeToString(e.engine);
+      r.category = e.category;
+      r.name = e.name;
+      r.status = "LOAD_FAIL";
+      rows.push_back(r);
+      ++nSilent;
+      continue;
+    }
+
+    renderBlocks(*proc, 2); // sync routing & settle engine switch ramp
+
+    float peakLin = 0.0f;
+    double sumSq = 0.0;
+    int totalFrames = 0;
+    int nonFinite = 0;
+
+    for (int block = 0; block < holdBlocks + tailBlocks; ++block) {
+      buffer.clear();
+      midi.clear();
+      if (block == 0) {
+        for (int n : chordNotes)
+          midi.addEvent(juce::MidiMessage::noteOn(1, n, 0.787f), 0);
+      } else if (block == holdBlocks) {
+        for (int n : chordNotes)
+          midi.addEvent(juce::MidiMessage::noteOff(1, n), 0);
+      }
+      proc->processBlock(buffer, midi);
+      const float *pL = buffer.getReadPointer(0);
+      const float *pR = buffer.getReadPointer(1);
+      for (int i = 0; i < kBlockSize; ++i) {
+        const float l = pL[i];
+        const float r = pR[i];
+        if (!std::isfinite(l) || !std::isfinite(r)) {
+          ++nonFinite;
+          continue;
+        }
+        const float m = std::max(std::abs(l), std::abs(r));
+        if (m > peakLin)
+          peakLin = m;
+        sumSq += 0.5 * ((double)l * (double)l + (double)r * (double)r);
+      }
+      totalFrames += kBlockSize;
+    }
+
+    const float rmsLin =
+        totalFrames > 0 ? (float)std::sqrt(sumSq / (double)totalFrames) : 0.0f;
+    AuditRow r;
+    r.engine = quadra::engineTypeToString(e.engine);
+    r.category = e.category;
+    r.name = e.name;
+    r.peakDb = toDb(peakLin);
+    r.rmsDb = toDb(rmsLin);
+    r.nonFinite = nonFinite;
+
+    if (nonFinite > 0) {
+      r.status = "NONFINITE";
+      ++nBad;
+    } else if (r.peakDb > -0.3f) {
+      r.status = "CLIP";
+      ++nClip;
+    } else if (r.peakDb > -2.0f) {
+      r.status = "HOT";
+      ++nHot;
+    } else if (r.peakDb < -60.0f) {
+      r.status = "SILENT";
+      ++nSilent;
+    } else if (r.rmsDb < -30.0f) {
+      r.status = "QUIET";
+      ++nQuiet;
+    } else {
+      r.status = "OK";
+      ++nOk;
+    }
+    rows.push_back(r);
+  }
+
+  juce::String csv = "status,engine,category,name,peak_dbfs,rms_dbfs,non_finite\n";
+  for (const auto &r : rows) {
+    const juce::String safeName = r.name.replace("\"", "\"\"");
+    csv << r.status << "," << r.engine << ",\"" << r.category << "\",\""
+        << safeName << "\"," << juce::String(r.peakDb, 2) << ","
+        << juce::String(r.rmsDb, 2) << "," << r.nonFinite << "\n";
+  }
+  csvOut.replaceWithText(csv);
+
+  std::printf(
+      "\nSummary: OK=%d  HOT=%d  CLIP=%d  QUIET=%d  SILENT=%d  NONFINITE=%d\n",
+      nOk, nHot, nClip, nQuiet, nSilent, nBad);
+
+  // Print hottest 20
+  auto byPeakDesc = rows;
+  std::sort(byPeakDesc.begin(), byPeakDesc.end(),
+            [](const AuditRow &a, const AuditRow &b) {
+              return a.peakDb > b.peakDb;
+            });
+  std::printf("\n--- Top 20 Hottest Patches ---\n");
+  for (size_t i = 0; i < std::min<size_t>(20, byPeakDesc.size()); ++i) {
+    const auto &r = byPeakDesc[i];
+    std::printf("  %-9s %6.2f dBFS (rms %6.2f) | %-10s | %-18s | %s\n",
+                r.status, r.peakDb, r.rmsDb, r.engine.toRawUTF8(),
+                r.category.toRawUTF8(), r.name.toRawUTF8());
+  }
+
+  // Print any silent/non-finite/quiet samples
+  std::printf("\n--- Silent / Load-Fail / Non-Finite (up to 20) ---\n");
+  int shown = 0;
+  for (const auto &r : rows) {
+    if (std::strcmp(r.status, "SILENT") == 0 ||
+        std::strcmp(r.status, "LOAD_FAIL") == 0 ||
+        std::strcmp(r.status, "NONFINITE") == 0) {
+      std::printf("  %-9s %6.2f dBFS | %-10s | %-18s | %s\n", r.status,
+                  r.peakDb, r.engine.toRawUTF8(), r.category.toRawUTF8(),
+                  r.name.toRawUTF8());
+      if (++shown >= 20)
+        break;
+    }
+  }
+}
+
+int main(int argc, char *argv[]) {
   juce::ScopedJuceInitialiser_GUI juceInit;
+
+  for (int i = 1; i < argc; ++i) {
+    if (juce::String(argv[i]) == "--audit-levels") {
+      const juce::File outCsv =
+          (i + 1 < argc)
+              ? juce::File::getCurrentWorkingDirectory().getChildFile(argv[i + 1])
+              : juce::File::getCurrentWorkingDirectory().getChildFile(
+                    "patch_level_audit.csv");
+      runLevelAudit(outCsv);
+      return 0;
+    }
+  }
 
   int failures = 0;
   auto check = [&failures](bool ok, const char *what) {

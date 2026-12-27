@@ -47,16 +47,20 @@ const BadgeInfo &badgeFor(const QuadraSoundEntry &e) {
   }
 }
 
-const char *kCatKeys[9] = {
+constexpr int kNumCats = 11;
+constexpr int kNumCatPills = kNumCats + 1;
+const char *kCatKeys[kNumCats] = {
     "quadra:sounds.multis",     "quadra:sounds.cat.piano",
     "quadra:sounds.cat.organs", "quadra:sounds.cat.epiano",
-    "quadra:sounds.cat.synths", "quadra:sounds.cat.strings",
-    "quadra:sounds.cat.brass",  "quadra:sounds.cat.bass",
+    "quadra:sounds.cat.guitars", "quadra:sounds.cat.synths",
+    "quadra:sounds.cat.strings", "quadra:sounds.cat.brass",
+    "quadra:sounds.cat.bass",    "quadra:sounds.cat.drums",
     "quadra:sounds.cat.leadsfx",
 };
-const char *kCatEn[9] = {"Multis",         "Piano & Keys",  "Organs",
-                         "Electric Piano", "Synths & Pads", "Strings & Orch",
-                         "Brass & Winds",  "Bass",          "Leads & FX"};
+const char *kCatEn[kNumCats] = {"Multis",          "Piano & Keys",      "Organs",
+                                "Electric Piano",  "Guitars & Plucked", "Synths & Pads",
+                                "Strings & Orch",  "Brass & Winds",     "Bass",
+                                "Drums & Perc",    "Leads & FX"};
 
 struct EnginePill {
   const char *key;
@@ -159,6 +163,10 @@ juce::String resolveThumbIdForEntry(const QuadraSoundEntry &e) {
 
   // 2. Category / engine studio photo fallback so every entry has artwork.
   const auto cat = e.category.toLowerCase();
+  if (cat.contains("guitar") || cat.contains("pluck") || cat.contains("harp"))
+    return "glorious_el_guitar";
+  if (cat.contains("drum") || cat.contains("perc"))
+    return "stage_synths";
   if (cat.contains("organ"))
     return "rock_b3";
   if (cat.contains("electric piano"))
@@ -450,10 +458,10 @@ QuadraMultiSoundsTab::QuadraMultiSoundsTab(QuadraPluginProcessor &p,
     addAndMakeVisible(b);
   }
 
-  // Category filter chips (All + 9 categories; index 1 "Multis" is hidden in
+  // Category filter chips (All + 11 categories; index 1 "Multis" is hidden in
   // the UI so it isn't duplicated under both ENGINE and CATEGORY, while
-  // setCategoryFilter(0..8) keeps working for tests).
-  for (int i = 0; i < 10; ++i) {
+  // setCategoryFilter(0..10) keeps working for tests).
+  for (int i = 0; i < kNumCatPills; ++i) {
     auto &b = categoryPills[i];
     if (i == 0)
       b.setButtonText(TR_ID("quadra:sounds.all", "All"));
@@ -791,13 +799,13 @@ void QuadraMultiSoundsTab::resized() {
 
   left.removeFromTop(10);
 
-  // CATEGORY section (All + 8 real categories = 9 visible chips in 2 columns).
+  // CATEGORY section (All + 10 real categories = 11 visible chips in 2 columns).
   categoryHeaderBounds = left.removeFromTop(16);
   left.removeFromTop(4);
-  int visibleCats[9] = {0, 2, 3, 4, 5, 6, 7, 8, 9};
-  for (int v = 0; v < 9; v += 2) {
+  const int visibleCats[11] = {0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11};
+  for (int v = 0; v < 11; v += 2) {
     auto row = left.removeFromTop(kChipH);
-    if (v + 1 < 9) {
+    if (v + 1 < 11) {
       categoryPills[visibleCats[v]].setBounds(row.removeFromLeft(halfW));
       row.removeFromLeft(kChipGap);
       categoryPills[visibleCats[v + 1]].setBounds(row);
@@ -880,7 +888,7 @@ void QuadraMultiSoundsTab::setEngineFilter(int filter) {
 
 void QuadraMultiSoundsTab::setCategoryFilter(int filter) {
   categoryFilter = filter;
-  for (int i = 0; i < 10; ++i)
+  for (int i = 0; i < kNumCatPills; ++i)
     categoryPills[i].setToggleState(i - 1 == filter,
                                     juce::dontSendNotification);
   reapplyFilters();
@@ -953,7 +961,7 @@ void QuadraMultiSoundsTab::reapplyFilters() {
   for (int i = 0; i < kNumEnginePills; ++i)
     enginePills[i].setToggleState(kEnginePills[i].filter == engineFilter,
                                   juce::dontSendNotification);
-  for (int i = 0; i < 10; ++i)
+  for (int i = 0; i < kNumCatPills; ++i)
     categoryPills[i].setToggleState(i - 1 == categoryFilter,
                                     juce::dontSendNotification);
   userOnlyToggle.setToggleState(userOnly, juce::dontSendNotification);
@@ -996,7 +1004,7 @@ void QuadraMultiSoundsTab::refreshLabels() {
   editSlotButton.setButtonText(TR_ID("quadra:sounds.editSlot", "Edit Slot"));
   for (int i = 0; i < kNumEnginePills; ++i)
     enginePills[i].setButtonText(TR_ID(kEnginePills[i].key, kEnginePills[i].en));
-  for (int i = 0; i < 10; ++i) {
+  for (int i = 0; i < kNumCatPills; ++i) {
     if (i == 0)
       categoryPills[i].setButtonText(TR_ID("quadra:sounds.all", "All"));
     else

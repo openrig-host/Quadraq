@@ -30,14 +30,38 @@ juce::String normalizeCategory(EngineType engine, bool isMulti,
   if (engine == EngineType::Grand73)
     return "Piano & Keys";
 
+  const juce::String nameLower = name.toLowerCase();
   const juce::String text = (nativeCategory + " " + name).toLowerCase();
+  const auto nameHas = [&nameLower](const char *k) { return nameLower.contains(k); };
   const auto has = [&text](const char *k) { return text.contains(k); };
+
+  // Check explicit guitar/drum/organ/brass names first so mis-tagged
+  // bundled categoryTokens (like "piano_keys" on guitars/organs) never win.
+  if (nameHas("guitar") || nameHas("strat") || nameHas("tele") ||
+      nameHas("nashville") || nameHas("banjo") || nameHas("mandolin") ||
+      nameHas("ukulele") || nameHas("pluck") || nameHas("harp"))
+    return "Guitars & Plucked";
+  if (nameHas("drum") || nameHas("perc") || nameHas("hi-hat") ||
+      nameHas("snare") || nameHas("timpani"))
+    return "Drums & Perc";
+  if (nameHas("pipe organ") || nameHas("b3") || nameHas("organ") ||
+      nameHas("drawbar") || nameHas("accordion") || nameHas("harmonium"))
+    return "Organs";
+  if (nameHas("horn") || nameHas("brass") || nameHas("trumpet") ||
+      nameHas("trombone") || nameHas("sax") || nameHas("flute") ||
+      nameHas("tuba") || nameHas("woodwind"))
+    return "Brass & Winds";
 
   if (has("electric piano") || has("clav") || has("rhodes") ||
       has("wurl") || has("e.piano") || has("epiano"))
     return "Electric Piano";
   if (has("organ") || has("drawbar") || has("accordion") || has("harmonium"))
     return "Organs";
+  if (has("guitar") || has("pluck") || has("harp") || has("banjo") ||
+      has("mandolin"))
+    return "Guitars & Plucked";
+  if (has("drum") || has("perc"))
+    return "Drums & Perc";
   if (has("bass"))
     return "Bass";
   if (has("lead") || has("solo") || has("sfx") || has("fx") ||
@@ -51,10 +75,8 @@ juce::String normalizeCategory(EngineType engine, bool isMulti,
   if (has("piano") || has("key") || has("bell") || has("mallet"))
     return "Piano & Keys";
   if (has("string") || has("orch") || has("choir") || has("voice") ||
-      has("guitar") || has("pluck") || has("harp"))
+      has("vox"))
     return "Strings & Orch";
-  if (has("drum") || has("perc"))
-    return "Bass"; // rhythm section
   return "Synths & Pads";
 }
 
@@ -85,8 +107,9 @@ juce::StringArray readUserPatchIds(const juce::File &userFile) {
 const juce::StringArray &QuadraSoundCatalog::categories() {
   static const juce::StringArray cats = {
       "Multis",         "Piano & Keys",  "Organs",
-      "Electric Piano", "Synths & Pads", "Strings & Orch",
-      "Brass & Winds",  "Bass",          "Leads & FX",
+      "Electric Piano", "Guitars & Plucked", "Synths & Pads",
+      "Strings & Orch", "Brass & Winds", "Bass",
+      "Drums & Perc",   "Leads & FX",
   };
   return cats;
 }

@@ -46,7 +46,7 @@ public:
   void setSearchText(const juce::String &text);
   // -1 = All, 0 = Multis, 1..6 = quadra::EngineType value.
   void setEngineFilter(int filter);
-  // -1 = All, 0..8 = index into QuadraSoundCatalog::categories().
+  // -1 = All, 0..10 = index into QuadraSoundCatalog::categories().
   void setCategoryFilter(int filter);
   void setUserOnly(bool shouldBeUserOnly);
   // Loads the currently selected sound into the target slot (Enter key path).
@@ -80,7 +80,7 @@ private:
 
   int targetSlot = 0;
   int engineFilter = -1;   // -1 All, 0 Multis, 1..6 EngineType
-  int categoryFilter = -1; // -1 All, 0..8 categories()
+  int categoryFilter = -1; // -1 All, 0..10 categories()
   bool userOnly = false;
   int selectedFilteredIdx = 0;
   int hoveredFilteredIdx = -1;
@@ -95,7 +95,7 @@ private:
   juce::TextButton editSlotButton;
   juce::TextButton previewLoadButton;
   juce::TextButton enginePills[8];    // All, Multis, 6 engines
-  juce::TextButton categoryPills[10]; // All + 9 categories (index 1 hidden)
+  juce::TextButton categoryPills[12]; // All + 11 categories (index 1 hidden)
   juce::TextEditor searchBox;
   juce::Label countLabel;
   juce::ToggleButton userOnlyToggle;
