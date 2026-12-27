@@ -69,7 +69,7 @@ private:
   std::array<juce::TextButton, 3> velModeBtns;
   std::array<juce::Slider, 3> velKnobs; // curve, min, max
   std::unique_ptr<BatToggleSwitch> halfPedalBatSwitch; // vertical On / Off
-  std::array<juce::Slider, 4> ccKnobs; // cc64, cc11, cc67, cc1
+  std::array<juce::TextButton, 4> ccEnableBtns; // CC64, CC11, CC67, CC1 ON/OFF toggles
 
   float vuLSmooth = 0.0f;
   float vuRSmooth = 0.0f;
@@ -90,7 +90,9 @@ private:
   std::array<juce::Rectangle<int>, 5> eqLblBounds, eqPillBounds;
   std::array<juce::Rectangle<int>, 5> roomLblBounds;
   std::array<juce::Rectangle<int>, 3> velLblBounds;
-  std::array<juce::Rectangle<int>, 4> ccTopLblBounds, ccBotLblBounds, ccPillBounds;
+  std::array<juce::Rectangle<int>, 4> ccTopLblBounds, ccBotLblBounds, ccMeterBounds;
+
+  juce::TooltipWindow tooltipWindow{this, 450};
 
   JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(QuadraGrand73Component)
 };

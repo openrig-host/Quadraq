@@ -566,11 +566,13 @@ QuadraGrand73Component::QuadraGrand73Component(quadra::Grand73Processor &eng)
 
   // Bay 1: Tone EQ
   cfgKeycap(eqEnableBtn, TR_ID("grand73:enable", "ENABLE"), 0xffc6baa4, true, true);
+  eqEnableBtn.setTooltip("Bypass or enable the 5-band Tone EQ section.");
   eqEnableBtn.onClick = [this] {
     engine.eqEnabled.store(eqEnableBtn.getToggleState(), std::memory_order_release);
     repaint();
   };
   cfgKeycap(eqAnalogBtn, TR_ID("grand73:analog", "ANALOG"), 0xffc6baa4, true, true);
+  eqAnalogBtn.setTooltip("Adds subtle analog console transformer warmth and gentle harmonic saturation.");
   eqAnalogBtn.onClick = [this] {
     engine.eqAnalog.store(eqAnalogBtn.getToggleState(), std::memory_order_release);
     repaint();
@@ -579,8 +581,16 @@ QuadraGrand73Component::QuadraGrand73Component(quadra::Grand73Processor &eng)
   std::atomic<float> *eqTargets[5] = {&engine.eqLowDb, &engine.eqLowMidDb,
                                       &engine.eqHighMidDb, &engine.eqHighDb,
                                       &engine.eqAirDb};
+  const char *eqTips[5] = {
+      "Low shelf (~110 Hz): adds body and warmth or trims rumble.",
+      "Low-Mid bell (~320 Hz): tames boxiness or adds chesty fullness.",
+      "High-Mid bell (~2.4 kHz): controls hammer attack and stage cut.",
+      "High shelf (~6.5 kHz): adjusts brightness and sheen.",
+      "Air band (~12 kHz): adds subtle open top-end sparkle.",
+  };
   for (int i = 0; i < 5; ++i) {
     cfgKnob(eqKnobs[static_cast<size_t>(i)], -12.0, 12.0, 0.1, 0.0);
+    eqKnobs[static_cast<size_t>(i)].setTooltip(eqTips[i]);
     auto *target = eqTargets[i];
     eqKnobs[static_cast<size_t>(i)].onValueChange = [this, i, target] {
       target->store(static_cast<float>(eqKnobs[static_cast<size_t>(i)].getValue()),
@@ -596,9 +606,16 @@ QuadraGrand73Component::QuadraGrand73Component(quadra::Grand73Processor &eng)
       TR_ID("grand73:studio", "STUDIO"),
       TR_ID("grand73:chamber", "CHAMBER"),
   };
+  const char *rBtnTips[4] = {
+      "Concert Hall: wide, spacious acoustic tail.",
+      "Stage: balanced mid-size performance room.",
+      "Studio: tight, intimate tracking room.",
+      "Chamber: warm, compact live echo chamber (default).",
+  };
   for (int i = 0; i < 4; ++i) {
     auto &b = roomBtns[static_cast<size_t>(i)];
     cfgKeycap(b, rNames[i], 0xff9f9788, true, true);
+    b.setTooltip(rBtnTips[i]);
     b.setRadioGroupId(8401);
     b.onClick = [this, i] {
       engine.roomMode.store(i, std::memory_order_release);
@@ -613,8 +630,16 @@ QuadraGrand73Component::QuadraGrand73Component(quadra::Grand73Processor &eng)
   std::atomic<float> *rTargets[5] = {&engine.roomSize, &engine.roomDecay,
                                      &engine.roomPreDelayMs, &engine.roomDamping,
                                      &engine.roomMix};
+  const char *rKnobTips[5] = {
+      "Room Size: virtual dimensions of the selected space.",
+      "Decay: length of the reverb tail.",
+      "Pre-Delay: gap (0-120 ms) before reverb blooms to keep notes clear.",
+      "Damping: rolls off high frequencies inside the reverb tail.",
+      "Mix: wet/dry balance of the room reverb (keep low for stage clarity).",
+  };
   for (int i = 0; i < 5; ++i) {
     cfgKnob(roomKnobs[static_cast<size_t>(i)], rMin[i], rMax[i], rStep[i], rDef[i]);
+    roomKnobs[static_cast<size_t>(i)].setTooltip(rKnobTips[i]);
     auto *target = rTargets[i];
     roomKnobs[static_cast<size_t>(i)].onValueChange = [this, i, target] {
       target->store(static_cast<float>(roomKnobs[static_cast<size_t>(i)].getValue()),
@@ -670,15 +695,24 @@ QuadraGrand73Component::QuadraGrand73Component(quadra::Grand73Processor &eng)
   });
   addAndMakeVisible(*halfPedalBatSwitch);
 
-  std::atomic<int> *ccTargets[4] = {&engine.cc64Sustain, &engine.cc11Expr,
-                                    &engine.cc67Soft, &engine.cc1Mod};
-  const double ccDef[4] = {64.0, 100.0, 0.0, 12.0};
+  std::atomic<bool> *ccEnableTargets[4] = {&engine.cc64Enabled, &engine.cc11Enabled,
+                                           &engine.cc67Enabled, &engine.cc1ModEnabled};
+  const char *ccBtnTips[4] = {
+      "CC64 Sustain Pedal: enable or ignore incoming sustain pedal messages on this piano.",
+      "CC11 Expression Pedal: enable or ignore incoming volume expression (useful when layering).",
+      "CC67 Soft Pedal (Una Corda): enable or ignore darkening/softening from the soft pedal.",
+      "CC1 Mod Wheel: adds gentle warmth when ON. Off by default so B3 Leslie speed won't alter piano tone.",
+  };
   for (int i = 0; i < 4; ++i) {
-    cfgKnob(ccKnobs[static_cast<size_t>(i)], 0.0, 127.0, 1.0, ccDef[i]);
-    auto *target = ccTargets[i];
-    ccKnobs[static_cast<size_t>(i)].onValueChange = [this, i, target] {
-      target->store(static_cast<int>(ccKnobs[static_cast<size_t>(i)].getValue()),
-                    std::memory_order_release);
+    auto &btn = ccEnableBtns[static_cast<size_t>(i)];
+    cfgKeycap(btn, TR_ID("grand73:on", "On"), 0xff9c9486, true, true);
+    btn.setTooltip(ccBtnTips[i]);
+    auto *target = ccEnableTargets[i];
+    btn.onClick = [this, i, target] {
+      const bool on = ccEnableBtns[static_cast<size_t>(i)].getToggleState();
+      target->store(on, std::memory_order_release);
+      ccEnableBtns[static_cast<size_t>(i)].setButtonText(
+          on ? TR_ID("grand73:on", "On") : TR_ID("grand73:off", "Off"));
       repaint();
     };
   }
@@ -699,7 +733,7 @@ QuadraGrand73Component::~QuadraGrand73Component() {
   for (auto &k : roomKnobs) k.setLookAndFeel(nullptr);
   for (auto &b : velModeBtns) b.setLookAndFeel(nullptr);
   for (auto &k : velKnobs) k.setLookAndFeel(nullptr);
-  for (auto &k : ccKnobs) k.setLookAndFeel(nullptr);
+  for (auto &b : ccEnableBtns) b.setLookAndFeel(nullptr);
 }
 
 void QuadraGrand73Component::paint(juce::Graphics &g) {
@@ -1050,16 +1084,44 @@ void QuadraGrand73Component::paint(juce::Graphics &g) {
       TR_ID("grand73:soft", "SOFT"),
       TR_ID("grand73:mod", "MOD"),
   };
+  const int ccVals[4] = {engine.cc64Sustain.load(), engine.cc11Expr.load(),
+                         engine.cc67Soft.load(), engine.cc1Mod.load()};
+  const bool ccOn[4] = {engine.cc64Enabled.load(), engine.cc11Enabled.load(),
+                        engine.cc67Enabled.load(), engine.cc1ModEnabled.load()};
   for (int i = 0; i < 4; ++i) {
-    g.setColour(juce::Colour(0xfff2e8d5));
+    const auto idx = static_cast<size_t>(i);
+    g.setColour(juce::Colour(ccOn[i] ? 0xfff2e8d5 : 0xff8f8474));
     g.setFont(grandFont(11.0f, true, 0.05f));
-    g.drawText(ccTop[i], ccTopLblBounds[static_cast<size_t>(i)],
-               juce::Justification::centred);
+    g.drawText(ccTop[i], ccTopLblBounds[idx], juce::Justification::centred);
     g.setFont(grandFont(10.0f, true, 0.05f));
-    g.drawFittedText(ccBot[i], ccBotLblBounds[static_cast<size_t>(i)],
-                     juce::Justification::centred, 1, 0.8f);
-    drawReadoutPill(g, ccPillBounds[static_cast<size_t>(i)],
-                    juce::String(static_cast<int>(ccKnobs[static_cast<size_t>(i)].getValue())));
+    g.drawFittedText(ccBot[i], ccBotLblBounds[idx], juce::Justification::centred, 1, 0.8f);
+
+    // Live vertical recessed LED bar showing incoming CC value (0..127)
+    const auto bar = ccMeterBounds[idx].toFloat();
+    g.setColour(juce::Colour(0xff100d0a));
+    g.fillRoundedRectangle(bar, 4.0f);
+    g.setColour(juce::Colour(0x38ffffff));
+    g.drawRoundedRectangle(bar.reduced(0.5f), 4.0f, 1.0f);
+
+    const float frac = juce::jlimit(0.0f, 1.0f, static_cast<float>(ccVals[i]) / 127.0f);
+    const auto inner = bar.reduced(3.0f);
+    constexpr int kSegs = 8;
+    const float segGap = 1.5f;
+    const float segH = (inner.getHeight() - segGap * (kSegs - 1)) / static_cast<float>(kSegs);
+    const int litSegs = ccOn[i] ? juce::roundToInt(frac * static_cast<float>(kSegs)) : 0;
+    for (int s = 0; s < kSegs; ++s) {
+      const float sy = inner.getBottom() - static_cast<float>(s + 1) * segH - static_cast<float>(s) * segGap;
+      const bool lit = (s < litSegs);
+      g.setColour(lit ? juce::Colour(s >= 6 ? 0xffffc55au : 0xffe89c32u)
+                      : juce::Colour(ccOn[i] ? 0xff26201a : 0xff1c1814));
+      g.fillRoundedRectangle(inner.getX(), sy, inner.getWidth(), segH, 1.2f);
+    }
+
+    // Small numeric overlay inside meter top/bottom when enabled
+    g.setColour(juce::Colour(ccOn[i] ? 0xddfff3da : 0x77998f80));
+    g.setFont(grandFont(8.5f, true, 0.02f));
+    g.drawText(ccOn[i] ? juce::String(ccVals[i]) : juce::String("--"),
+               ccMeterBounds[idx], juce::Justification::centred);
   }
 
   // 4. 3D-shaded 73-key weighted piano keyboard with crimson felt rail.
@@ -1457,15 +1519,18 @@ void QuadraGrand73Component::resized() {
     ccSubHdrBounds = in.removeFromTop(16);
     in.removeFromTop(4);
 
-    // Bottom half: tightly packed CC64 | HALF-PEDAL | CC11 | CC67 | CC1.
+    // Bottom half: live CC LED bars + ON/OFF toggles (CC64 | HALF-PEDAL | CC11 | CC67 | CC1).
     const int ccW = in.getWidth() / 5;
     auto placeCc = [&](int idx, juce::Rectangle<int> cell) {
       auto packed = cell.withSizeKeepingCentre(cell.getWidth(), juce::jmin(98, cell.getHeight()));
       ccTopLblBounds[static_cast<size_t>(idx)] = packed.removeFromTop(15);
-      ccPillBounds[static_cast<size_t>(idx)] = packed.removeFromBottom(18).reduced(2, 0);
+      ccEnableBtns[static_cast<size_t>(idx)].setBounds(
+          packed.removeFromBottom(20).reduced(6, 1));
       ccBotLblBounds[static_cast<size_t>(idx)] = packed.removeFromBottom(14);
-      const int ks = juce::jmin(48, juce::jmin(packed.getWidth(), packed.getHeight()));
-      ccKnobs[static_cast<size_t>(idx)].setBounds(packed.withSizeKeepingCentre(ks, ks));
+      packed.reduce(0, 2);
+      ccMeterBounds[static_cast<size_t>(idx)] =
+          packed.withSizeKeepingCentre(juce::jmin(28, packed.getWidth() - 10),
+                                       juce::jmax(28, packed.getHeight()));
     };
     placeCc(0, in.removeFromLeft(ccW).reduced(1, 0));
 
@@ -1512,11 +1577,13 @@ void QuadraGrand73Component::refreshFromEngine() {
   if (!velKnobs[1].isMouseButtonDown()) velKnobs[1].setValue(engine.velMin.load(), juce::dontSendNotification);
   if (!velKnobs[2].isMouseButtonDown()) velKnobs[2].setValue(engine.velMax.load(), juce::dontSendNotification);
   halfPedalBatSwitch->setState(engine.halfPedal.load(), false);
-  const int ccVals[4] = {engine.cc64Sustain.load(), engine.cc11Expr.load(),
-                         engine.cc67Soft.load(), engine.cc1Mod.load()};
-  for (int i = 0; i < 4; ++i)
-    if (!ccKnobs[static_cast<size_t>(i)].isMouseButtonDown())
-      ccKnobs[static_cast<size_t>(i)].setValue(ccVals[i], juce::dontSendNotification);
+  const bool ccOn[4] = {engine.cc64Enabled.load(), engine.cc11Enabled.load(),
+                        engine.cc67Enabled.load(), engine.cc1ModEnabled.load()};
+  for (int i = 0; i < 4; ++i) {
+    auto &btn = ccEnableBtns[static_cast<size_t>(i)];
+    btn.setToggleState(ccOn[i], juce::dontSendNotification);
+    btn.setButtonText(ccOn[i] ? TR_ID("grand73:on", "On") : TR_ID("grand73:off", "Off"));
+  }
   repaint();
 }
 

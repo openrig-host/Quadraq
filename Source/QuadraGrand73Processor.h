@@ -211,21 +211,26 @@ public:
         const int val = msg.getControllerValue();
         if (cc == 64) {
           cc64Sustain.store(val, std::memory_order_relaxed);
-          const int outVal = halfPedal.load(std::memory_order_relaxed)
-                                 ? val
-                                 : (val >= 64 ? 127 : 0);
-          shapedMidi.addEvent(
-              juce::MidiMessage::controllerEvent(msg.getChannel(), 64, outVal),
-              md.samplePosition);
+          if (cc64Enabled.load(std::memory_order_relaxed)) {
+            const int outVal = halfPedal.load(std::memory_order_relaxed)
+                                   ? val
+                                   : (val >= 64 ? 127 : 0);
+            shapedMidi.addEvent(
+                juce::MidiMessage::controllerEvent(msg.getChannel(), 64, outVal),
+                md.samplePosition);
+          }
         } else if (cc == 11) {
           cc11Expr.store(val, std::memory_order_relaxed);
-          shapedMidi.addEvent(msg, md.samplePosition);
+          if (cc11Enabled.load(std::memory_order_relaxed))
+            shapedMidi.addEvent(msg, md.samplePosition);
         } else if (cc == 67) {
           cc67Soft.store(val, std::memory_order_relaxed);
-          shapedMidi.addEvent(msg, md.samplePosition);
+          if (cc67Enabled.load(std::memory_order_relaxed))
+            shapedMidi.addEvent(msg, md.samplePosition);
         } else if (cc == 1) {
           cc1Mod.store(val, std::memory_order_relaxed);
-          shapedMidi.addEvent(msg, md.samplePosition);
+          if (cc1ModEnabled.load(std::memory_order_relaxed))
+            shapedMidi.addEvent(msg, md.samplePosition);
         } else {
           shapedMidi.addEvent(msg, md.samplePosition);
         }
@@ -243,9 +248,11 @@ public:
     float *right = buffer.getNumChannels() > 1 ? buffer.getWritePointer(1) : left;
 
     // 3. Soft Pedal (CC67 una corda darkening + subtle attenuation).
-    const float softAmt = static_cast<float>(
-                              juce::jlimit(0, 127, cc67Soft.load(std::memory_order_relaxed))) /
-                          127.0f;
+    const float softAmt = cc67Enabled.load(std::memory_order_relaxed)
+                              ? static_cast<float>(
+                                    juce::jlimit(0, 127, cc67Soft.load(std::memory_order_relaxed))) /
+                                    127.0f
+                              : 0.0f;
     if (softAmt > 0.02f) {
       tone.applyLpf(left, right, n, 16000.0f - 11500.0f * softAmt);
       const float softGain = 1.0f - 0.25f * softAmt;
@@ -268,7 +275,9 @@ public:
                          2400.0f,
                          eqAirDb.load(std::memory_order_relaxed));
     }
-    const float modWarm = static_cast<float>(juce::jlimit(0, 127, cc1Mod.load(std::memory_order_relaxed))) / 127.0f;
+    const float modWarm = cc1ModEnabled.load(std::memory_order_relaxed)
+                              ? static_cast<float>(juce::jlimit(0, 127, cc1Mod.load(std::memory_order_relaxed))) / 127.0f
+                              : 0.0f;
     if (eqAnalog.load(std::memory_order_relaxed) || modWarm > 0.05f) {
       FxToneHelper::applyWarmth(left, right, n,
                                 (eqAnalog.load(std::memory_order_relaxed) ? 0.20f : 0.0f) +
@@ -316,7 +325,9 @@ public:
 
     // 6. Master output gain + CC11 expression scaling + peak meters.
     const float exprScale =
-        0.25f + 0.75f * (static_cast<float>(juce::jlimit(0, 127, cc11Expr.load(std::memory_order_relaxed))) / 127.0f);
+        cc11Enabled.load(std::memory_order_relaxed)
+            ? (0.25f + 0.75f * (static_cast<float>(juce::jlimit(0, 127, cc11Expr.load(std::memory_order_relaxed))) / 127.0f))
+            : 1.0f;
     const float outGain = juce::jlimit(0.0f, 1.5f, masterOutput.load(std::memory_order_relaxed)) * exprScale;
     float pL = 0.0f, pR = 0.0f;
     for (int s = 0; s < n; ++s) {
@@ -355,6 +366,10 @@ public:
     o->setProperty("cc67Soft", cc67Soft.load(std::memory_order_relaxed));
     o->setProperty("cc11Expr", cc11Expr.load(std::memory_order_relaxed));
     o->setProperty("cc1Mod", cc1Mod.load(std::memory_order_relaxed));
+    o->setProperty("cc64Enabled", cc64Enabled.load(std::memory_order_relaxed));
+    o->setProperty("cc11Enabled", cc11Enabled.load(std::memory_order_relaxed));
+    o->setProperty("cc67Enabled", cc67Enabled.load(std::memory_order_relaxed));
+    o->setProperty("cc1ModEnabled", cc1ModEnabled.load(std::memory_order_relaxed));
     o->setProperty("masterOutput", static_cast<double>(masterOutput.load(std::memory_order_relaxed)));
     return juce::var(o);
   }
@@ -384,12 +399,16 @@ public:
     halfPedal.store(static_cast<bool>(v.getProperty("halfPedal", true)), std::memory_order_release);
     cc67Soft.store(juce::jlimit(0, 127, static_cast<int>(v.getProperty("cc67Soft", 0))), std::memory_order_release);
     cc11Expr.store(juce::jlimit(0, 127, static_cast<int>(v.getProperty("cc11Expr", 100))), std::memory_order_release);
-    cc1Mod.store(juce::jlimit(0, 127, static_cast<int>(v.getProperty("cc1Mod", 12))), std::memory_order_release);
+    cc1Mod.store(juce::jlimit(0, 127, static_cast<int>(v.getProperty("cc1Mod", 0))), std::memory_order_release);
+    cc64Enabled.store(static_cast<bool>(v.getProperty("cc64Enabled", true)), std::memory_order_release);
+    cc11Enabled.store(static_cast<bool>(v.getProperty("cc11Enabled", true)), std::memory_order_release);
+    cc67Enabled.store(static_cast<bool>(v.getProperty("cc67Enabled", true)), std::memory_order_release);
+    cc1ModEnabled.store(static_cast<bool>(v.getProperty("cc1ModEnabled", false)), std::memory_order_release);
     masterOutput.store(static_cast<float>(static_cast<double>(v.getProperty("masterOutput", 0.82))), std::memory_order_release);
   }
 
   std::atomic<bool> enabled{true};
-  juce::String presetName{"Concert Grand - 1973 Studio"};
+  juce::String presetName{"Studio C Concert Grand"};
 
   std::atomic<bool> eqEnabled{true};
   std::atomic<bool> eqAnalog{true};
@@ -412,11 +431,15 @@ public:
   std::atomic<float> velMidX{0.5f};
   std::atomic<int> velMin{1};
   std::atomic<int> velMax{127};
-  std::atomic<int> cc64Sustain{64};
+  std::atomic<int> cc64Sustain{0};
   std::atomic<bool> halfPedal{true};
-  std::atomic<int> cc11Expr{100};
+  std::atomic<int> cc11Expr{127};
   std::atomic<int> cc67Soft{0};
-  std::atomic<int> cc1Mod{12};
+  std::atomic<int> cc1Mod{0};
+  std::atomic<bool> cc64Enabled{true};
+  std::atomic<bool> cc11Enabled{true};
+  std::atomic<bool> cc67Enabled{true};
+  std::atomic<bool> cc1ModEnabled{false}; // Off by default so B3 Leslie mod wheel never alters piano tone
 
   std::atomic<float> masterOutput{0.82f};
   std::atomic<float> peakL{0.0f};
