@@ -200,12 +200,12 @@ namespace {
 // Derived from Quadra_render_test --audit-levels (771 entries @ vel 100).
 constexpr float engineGainTrim(quadra::EngineType engine) noexcept {
   switch (engine) {
-  case quadra::EngineType::SoundFont: return 0.5957f; // -4.5 dB (was -5.3 dBFS med)
-  case quadra::EngineType::Grand73:   return 0.5957f; // -4.5 dB (matches SoundFont)
-  case quadra::EngineType::EpPiano:   return 0.6683f; // -3.5 dB (was -6.3 dBFS med)
-  case quadra::EngineType::B3Organ:   return 1.9953f; // +6.0 dB (was -16.2 dBFS med)
-  case quadra::EngineType::FmSynth:   return 1.7783f; // +5.0 dB (was -16.2 dBFS med, max -5.1)
-  case quadra::EngineType::VaSynth:   return 1.9953f; // +6.0 dB (was -16.1 dBFS med)
+  case quadra::EngineType::SoundFont: return 1.0f;    //  0.0 dB (natural piano/sample reference)
+  case quadra::EngineType::Grand73:   return 1.0f;    //  0.0 dB (matches SoundFont piano)
+  case quadra::EngineType::EpPiano:   return 0.8913f; // -1.0 dB (sits naturally with piano)
+  case quadra::EngineType::B3Organ:   return 0.7943f; // -2.0 dB (sustained organ reads louder than piano transients)
+  case quadra::EngineType::FmSynth:   return 1.2589f; // +2.0 dB (gentle lift, clean headroom)
+  case quadra::EngineType::VaSynth:   return 1.2589f; // +2.0 dB (gentle lift, clean headroom)
   case quadra::EngineType::Empty:
   case quadra::EngineType::Count:
     return 1.0f;
