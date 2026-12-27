@@ -56,9 +56,10 @@ private:
   int dragSlot = -1;
   int dragEdge = -1;
 
-  static constexpr int kControlStripW = 310;
+  static constexpr int kWalnutW = 14;
+  static constexpr int kControlStripW = 316;
   static constexpr int kTrackGap = 8;
-  static constexpr int kRulerHeight = 38;
+  static constexpr int kRulerHeight = 46;
   static constexpr int kLaneGap = 8;
 
   JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(QuadraMultiStackTab)

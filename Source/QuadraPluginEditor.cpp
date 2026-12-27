@@ -2,6 +2,7 @@
 
 #include "I18n.h"
 #include "QuadraEmptySlotView.h"
+#include "QuadraGrand73Component.h"
 #include "StandaloneAudioBridge.h"
 
 // Live boutique Fanfare instrument UIs compiled straight from trunk (read-only).
@@ -259,6 +260,10 @@ void QuadraPluginEditor::rebuildMountedView() {
       break;
     case quadra::EngineType::VaSynth:
       activeView = std::make_unique<FanfareSynthComponent>(slot, [] {}, 0);
+      break;
+    case quadra::EngineType::Grand73:
+      activeView = std::make_unique<quadra::ui::QuadraGrand73Component>(
+          proc.getRack().getGrand73Engine(mountedSlot));
       break;
     case quadra::EngineType::Empty:
     case quadra::EngineType::Count:

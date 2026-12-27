@@ -38,7 +38,7 @@ private:
     const char *descId;
     const char *descEn;
   };
-  static const std::array<EngineCard, 5> kCards;
+  static const std::array<EngineCard, 6> kCards;
 
   JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(QuadraEmptySlotView)
 };

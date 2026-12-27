@@ -58,17 +58,18 @@ struct EngineComboEntry {
   const char *id;
   const char *en;
 };
-constexpr EngineComboEntry kEngineComboEntries[6] = {
+constexpr EngineComboEntry kEngineComboEntries[7] = {
     {"quadra:engine.empty", "Empty"},
     {"quadra:engine.sampler", "Tapedeck"},
     {"quadra:engine.b3", "B3 Organ"},
     {"quadra:engine.ep", "E-Piano"},
     {"quadra:engine.fm", "Poloshirt FM"},
     {"quadra:engine.va", "Hairspray VA"},
+    {"quadra:engine.grand73", "Grand 73"},
 };
 
 inline void fillEngineCombo(juce::ComboBox &box) {
-  for (int e = 0; e < 6; ++e)
+  for (int e = 0; e < 7; ++e)
     box.addItem(TR_ID(kEngineComboEntries[e].id, kEngineComboEntries[e].en),
                 e + 1);
 }

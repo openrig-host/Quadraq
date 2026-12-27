@@ -372,6 +372,7 @@ target_sources(FanfareQuadra PRIVATE
     Source/QuadraMultiMixerTab.cpp
     Source/QuadraMultiFxTab.cpp
     Source/QuadraMultiStackTab.cpp
+    Source/QuadraGrand73Component.cpp
     Source/QuadraSlotBar.cpp
     Source/QuadraSlotRoutingPopover.cpp
     Source/QuadraEmptySlotView.cpp
@@ -410,6 +411,7 @@ target_sources(Quadra_render_test PRIVATE
     Source/QuadraMultiMixerTab.cpp
     Source/QuadraMultiFxTab.cpp
     Source/QuadraMultiStackTab.cpp
+    Source/QuadraGrand73Component.cpp
     Source/QuadraSlotBar.cpp
     Source/QuadraSlotRoutingPopover.cpp
     Source/QuadraEmptySlotView.cpp

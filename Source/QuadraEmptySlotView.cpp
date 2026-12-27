@@ -15,10 +15,12 @@ constexpr juce::uint32 kDescColour = 0xff9aa6b8;
 constexpr juce::uint32 kAccentColour = 0xffd99b38;
 } // namespace
 
-const std::array<QuadraEmptySlotView::EngineCard, 5>
+const std::array<QuadraEmptySlotView::EngineCard, 6>
     QuadraEmptySlotView::kCards = {{
         {quadra::EngineType::SoundFont, "quadra:engine.sampler", "Tapedeck",
          "quadra:empty.sampler.desc", "Play SF2/SFZ sample libraries"},
+        {quadra::EngineType::Grand73, "quadra:engine.grand73", "Grand 73",
+         "quadra:empty.grand73.desc", "Concert grand piano in Fanfare Studio C"},
         {quadra::EngineType::B3Organ, "quadra:engine.b3", "B3 Organ",
          "quadra:empty.b3.desc", "Tonewheel organ with Leslie 122"},
         {quadra::EngineType::EpPiano, "quadra:engine.ep", "Electric Piano",
@@ -36,12 +38,10 @@ QuadraEmptySlotView::QuadraEmptySlotView(QuadraPluginProcessor &p, int slotIndex
 
 juce::Rectangle<int> QuadraEmptySlotView::cardBounds(int index) const {
   auto area = getLocalBounds().reduced(24, 20);
-  // Header strip for the title, then a responsive grid: 5 across on wide
-  // canvases, 3 + 2 on narrow ones.
+  // Responsive 3x2 grid for the 6 live engines.
   area.removeFromTop(44);
-  const bool wide = area.getWidth() >= 760;
-  const int cols = wide ? 5 : 3;
-  const int rows = wide ? 1 : 2;
+  const int cols = 3;
+  const int rows = 2;
   const int gap = 14;
   const int cardW = (area.getWidth() - gap * (cols - 1)) / cols;
   const int cardH = (area.getHeight() - gap * (rows - 1)) / rows;

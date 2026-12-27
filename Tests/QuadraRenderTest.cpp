@@ -1182,6 +1182,183 @@ int main() {
     flushAll(*proc);
   }
 
+  // --- 500-series FX: Phaser, Flanger, Reverb modes, swapModules -------------
+  {
+    proc->applyInitMultiDefaults();
+    flushAll(*proc);
+    proc->setSlotEngine(0, quadra::EngineType::EpPiano);
+    setParam(*proc, "slot1_level", 0.8f);
+    setParam(*proc, "slot1_aux1", 0.9f);
+    setParam(*proc, "aux1_return", 0.9f);
+    auto &r0 = proc->getRack().getFxRack(0);
+    for (int i = 0; i < quadra::kFxModulesPerRack; ++i)
+      r0.setModuleType(i, quadra::FxModuleType::Empty);
+
+    // Phaser
+    r0.setModuleType(0, quadra::FxModuleType::Phaser);
+    renderBlocks(*proc, 1);
+    const auto phaserRes = renderBlocks(*proc, 10, [](int block, juce::MidiBuffer &m) {
+      if (block == 0) noteOn(m, 1, 60);
+      if (block == 6) noteOff(m, 1, 60);
+    });
+    check(phaserRes.nonFinite == 0 && phaserRes.peak() > 1.0e-4f,
+          "fx: Vintage Phaser produces finite non-silent stereo audio");
+
+    // Flanger
+    r0.setModuleType(0, quadra::FxModuleType::Flanger);
+    renderBlocks(*proc, 1);
+    const auto flangerRes = renderBlocks(*proc, 10, [](int block, juce::MidiBuffer &m) {
+      if (block == 0) noteOn(m, 1, 60);
+      if (block == 6) noteOff(m, 1, 60);
+    });
+    check(flangerRes.nonFinite == 0 && flangerRes.peak() > 1.0e-4f,
+          "fx: Jet Flanger produces finite non-silent stereo audio");
+
+    // LushReverb Room / Plate / Hall via p3 = 1 / 2 / 0.
+    r0.setModuleType(0, quadra::FxModuleType::LushReverb);
+    bool revModesOk = true;
+    for (float modeP3 : {0.0f, 1.0f, 2.0f}) {
+      r0.module(0).p3.store(modeP3, std::memory_order_release);
+      renderBlocks(*proc, 1);
+      const auto res = renderBlocks(*proc, 6, [](int block, juce::MidiBuffer &m) {
+        if (block == 0) noteOn(m, 1, 64);
+        if (block == 4) noteOff(m, 1, 64);
+      });
+      revModesOk = revModesOk && (res.nonFinite == 0) && (res.peak() > 1.0e-4f);
+    }
+    check(revModesOk,
+          "fx: LushReverb Hall/Room/Plate modes render finite non-silent audio");
+
+    // swapModules(0, 2) swaps types and params cleanly.
+    r0.setModuleType(0, quadra::FxModuleType::TubeDrive);
+    r0.module(0).p0.store(0.81f, std::memory_order_release);
+    r0.setModuleType(2, quadra::FxModuleType::Phaser);
+    r0.module(2).p1.store(0.42f, std::memory_order_release);
+    r0.swapModules(0, 2);
+    check(quadra::clampFxModuleType(r0.module(0).type.load()) ==
+                  quadra::FxModuleType::Phaser &&
+              std::abs(r0.module(0).p1.load() - 0.42f) < 1.0e-4f &&
+              quadra::clampFxModuleType(r0.module(2).type.load()) ==
+                  quadra::FxModuleType::TubeDrive &&
+              std::abs(r0.module(2).p0.load() - 0.81f) < 1.0e-4f,
+          "fx: swapModules(0, 2) swaps types and parameters cleanly");
+
+    proc->applyInitMultiDefaults();
+    flushAll(*proc);
+  }
+
+  // --- Option 2: Master Bus Comp + Multi-Out B..D full state & audio ---------
+  {
+    proc->applyInitMultiDefaults();
+    flushAll(*proc);
+
+    auto &mb = proc->getRack().getMasterBus();
+    auto &busA = mb.getBus(0);
+    auto &busB = mb.getBus(1);
+    busA.compEnabled.store(true, std::memory_order_release);
+    busA.compAmount.store(0.62f, std::memory_order_release);
+    busA.compRatio.store(0.55f, std::memory_order_release);
+    busA.compMakeupDb.store(3.5f, std::memory_order_release);
+
+    busB.gain.store(0.45f, std::memory_order_release);
+    busB.mute.store(true, std::memory_order_release);
+    busB.compEnabled.store(true, std::memory_order_release);
+    busB.compAmount.store(0.71f, std::memory_order_release);
+    busB.compRatio.store(0.40f, std::memory_order_release);
+    busB.compMakeupDb.store(2.0f, std::memory_order_release);
+    busB.strip.eqBands[2].store(-4.5f, std::memory_order_release);
+    busB.strip.eqBandQs[2].store(2.5f, std::memory_order_release);
+    busB.strip.eqEnabled.store(false, std::memory_order_release);
+
+    juce::MemoryBlock state;
+    proc->getStateInformation(state);
+
+    proc->applyInitMultiDefaults();
+    check(!busA.compEnabled.load() && !busB.compEnabled.load() &&
+              !busB.mute.load() &&
+              std::abs(busB.gain.load() - 0.80f) < 1.0e-4f,
+          "outputBuses: Init resets Out A comp and Out B bus defaults");
+
+    proc->setStateInformation(state.getData(), (int)state.getSize());
+    check(busA.compEnabled.load() &&
+              std::abs(busA.compAmount.load() - 0.62f) < 1.0e-3f &&
+              std::abs(busA.compRatio.load() - 0.55f) < 1.0e-3f &&
+              std::abs(busA.compMakeupDb.load() - 3.5f) < 1.0e-3f,
+          "masterComp: Out A bus compressor round-trips through DAW state");
+    check(std::abs(busB.gain.load() - 0.45f) < 1.0e-3f && busB.mute.load() &&
+              busB.compEnabled.load() &&
+              std::abs(busB.compAmount.load() - 0.71f) < 1.0e-3f &&
+              std::abs(busB.strip.eqBands[2].load() + 4.5f) < 1.0e-3f &&
+              std::abs(busB.strip.eqBandQs[2].load() - 2.5f) < 1.0e-3f &&
+              !busB.strip.eqEnabled.load(),
+          "outputBuses: Out B EQ/Comp/gain/mute round-trip through DAW state");
+
+    // Verify missing masterComp / outputBuses reset safely.
+    juce::var legacy = proc->captureMultiState();
+    if (auto *obj = legacy.getDynamicObject()) {
+      obj->removeProperty("masterComp");
+      obj->removeProperty("outputBuses");
+    }
+    check(proc->applyMultiPresetState(legacy) && !busA.compEnabled.load() &&
+              !busB.compEnabled.load() && !busB.mute.load() &&
+              busB.strip.eqEnabled.load() &&
+              std::abs(busB.strip.eqBands[2].load()) < 1.0e-4f,
+          "outputBuses: missing keys default cleanly");
+
+    // Multi-out audio check: enable Out A + Out B, verify mute silences Out B.
+    juce::AudioProcessor::BusesLayout layout;
+    layout.outputBuses.add(juce::AudioChannelSet::stereo());
+    layout.outputBuses.add(juce::AudioChannelSet::stereo());
+    layout.outputBuses.add(juce::AudioChannelSet::disabled());
+    layout.outputBuses.add(juce::AudioChannelSet::disabled());
+    if (proc->setBusesLayout(layout)) {
+      proc->setSlotEngine(1, quadra::EngineType::EpPiano);
+      setParam(*proc, "slot2_outBus", 1.0f); // Out B
+      setParam(*proc, "slot2_level", 0.9f);
+      busB.gain.store(0.85f, std::memory_order_release);
+      busB.mute.store(false, std::memory_order_release);
+      busB.compEnabled.store(true, std::memory_order_release);
+      busB.compAmount.store(0.55f, std::memory_order_release);
+      juce::AudioBuffer<float> multiBuf(4, kBlockSize);
+      juce::MidiBuffer midi;
+      noteOn(midi, 1, 60);
+      float peakBActive = 0.0f;
+      for (int blk = 0; blk < 6; ++blk) {
+        multiBuf.clear();
+        proc->processBlock(multiBuf, blk == 0 ? midi : (midi.clear(), midi));
+        for (int ch = 2; ch < 4; ++ch)
+          for (int s = 0; s < kBlockSize; ++s)
+            peakBActive = std::max(peakBActive, std::abs(multiBuf.getReadPointer(ch)[s]));
+      }
+      busB.mute.store(true, std::memory_order_release);
+      for (int blk = 0; blk < 4; ++blk) {
+        multiBuf.clear();
+        midi.clear();
+        proc->processBlock(multiBuf, midi);
+      }
+      float peakBMuted = 0.0f;
+      multiBuf.clear();
+      midi.clear();
+      proc->processBlock(multiBuf, midi);
+      for (int ch = 2; ch < 4; ++ch)
+        for (int s = 0; s < kBlockSize; ++s)
+          peakBMuted = std::max(peakBMuted, std::abs(multiBuf.getReadPointer(ch)[s]));
+      check(peakBActive > 1.0e-4f && peakBMuted < 1.0e-4f,
+            "outputBuses: Out B renders through bus chain and mute silences it");
+
+      // Restore stereo-only layout for UI checks.
+      juce::AudioProcessor::BusesLayout stereoOnly;
+      stereoOnly.outputBuses.add(juce::AudioChannelSet::stereo());
+      stereoOnly.outputBuses.add(juce::AudioChannelSet::disabled());
+      stereoOnly.outputBuses.add(juce::AudioChannelSet::disabled());
+      stereoOnly.outputBuses.add(juce::AudioChannelSet::disabled());
+      proc->setBusesLayout(stereoOnly);
+    }
+
+    proc->applyInitMultiDefaults();
+    flushAll(*proc);
+  }
+
   // --- SOUNDS browser: unified catalog, filtering, loading, UI --------------
   {
     quadra::i18n::ensureInitialised();
@@ -1432,23 +1609,26 @@ int main() {
         }
         check(slotsOk, "editor switches across all 4 slots");
 
-        // Mount the Empty launcher + all 5 live engine faceplates on Slot 1.
-        const quadra::EngineType engines[6] = {
+        // Mount the Empty launcher + all 6 live engine faceplates on Slot 1.
+        const quadra::EngineType engines[7] = {
             quadra::EngineType::Empty,   quadra::EngineType::SoundFont,
             quadra::EngineType::B3Organ, quadra::EngineType::EpPiano,
-            quadra::EngineType::FmSynth, quadra::EngineType::VaSynth};
+            quadra::EngineType::FmSynth, quadra::EngineType::VaSynth,
+            quadra::EngineType::Grand73};
         bool enginesOk = true;
         for (const auto eng : engines) {
           proc->setSelectedSlot(0);
           proc->setSlotEngine(0, eng);
           quadraEditor->syncMountedView();
           enginesOk = enginesOk && (quadraEditor->getMountedEngine() == eng);
-          paintEditor(eng == quadra::EngineType::B3Organ
-                          ? "quadra_b3_live.png"
-                          : juce::String());
+          const juce::String dump =
+              (eng == quadra::EngineType::B3Organ)   ? "quadra_b3_live.png"
+              : (eng == quadra::EngineType::Grand73) ? "quadra_grand73_live.png"
+                                                     : juce::String();
+          paintEditor(dump);
         }
         check(enginesOk,
-              "editor mounts the Empty launcher and all 5 engine faceplates");
+              "editor mounts the Empty launcher and all 6 engine faceplates");
 
         // Compact design size.
         editor->setSize(980, 640);
@@ -1490,6 +1670,21 @@ int main() {
               fxTab->setTargetIndex(target);
               fxOk = fxOk && (fxTab->getTargetIndex() == target);
               paintEditor(target == 3 ? "quadra_fx_master_live.png" : "");
+            }
+            // Also dump a full 4-module 500-series showcase when dumping UI.
+            if (std::getenv("QUADRA_DUMP_UI_DIR") != nullptr) {
+              auto &r0 = proc->getRack().getFxRack(0);
+              r0.setModuleType(0, quadra::FxModuleType::JunoChorus);
+              r0.setModuleType(1, quadra::FxModuleType::Eq3Band);
+              r0.module(1).p0.store(2.2f);
+              r0.module(1).p1.store(-1.5f);
+              r0.module(1).p5.store(3.8f);
+              r0.module(1).p6.store(2.4f);
+              r0.setModuleType(2, quadra::FxModuleType::PingPongDelay);
+              r0.setModuleType(3, quadra::FxModuleType::BusComp);
+              fxTab->setTargetIndex(0);
+              paintEditor("quadra_fx_showcase_live.png");
+              proc->getRack().applyDefaultAuxChains();
             }
           }
           check(fxOk, "FX tab cycles AUX 1/2/3 + MASTER targets");

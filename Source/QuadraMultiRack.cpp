@@ -6,6 +6,8 @@ QuadraMultiRack::QuadraMultiRack() {
   for (int i = 0; i < quadra::kNumSlots; ++i) {
     slots[static_cast<size_t>(i)] =
         std::make_unique<RackSlot>("Quadra Slot " + juce::String(i + 1));
+    grand73[static_cast<size_t>(i)] =
+        std::make_unique<quadra::Grand73Processor>();
 
     // Enable all five chain-0 engines out of the box so assigning an engine
     // to a slot produces sound immediately; each engine's UI power button or
@@ -57,6 +59,7 @@ void QuadraMultiRack::prepare(double sampleRate, int maxBlockSize) {
     slot.getEpPiano(0).prepare(sampleRate, preparedMaxBlock);
     slot.getFmSynth(0).prepare(sampleRate, preparedMaxBlock);
     slot.getSynth(0).prepare(sampleRate, preparedMaxBlock);
+    grand73[static_cast<size_t>(i)]->prepare(sampleRate, preparedMaxBlock);
 
     const auto idx = static_cast<size_t>(i);
     lastRenderedEngine[idx] = quadra::EngineType::Empty;
@@ -98,6 +101,7 @@ void QuadraMultiRack::reset() {
     slot.getEpPiano(0).reset();
     slot.getFmSynth(0).reset();
     slot.getSynth(0).reset();
+    grand73[idx]->reset();
 
     lastRenderedEngine[idx] = getEngine(i);
     wasAudible[idx] = false;
@@ -156,6 +160,10 @@ void QuadraMultiRack::resetEngine(int slot, quadra::EngineType engine) {
   case quadra::EngineType::VaSynth:
     s.getSynth(0).reset();
     break;
+  case quadra::EngineType::Grand73:
+    s.getSoundFont(0).reset();
+    grand73[static_cast<size_t>(slot)]->reset();
+    break;
   case quadra::EngineType::Empty:
   case quadra::EngineType::Count:
     break;
@@ -176,6 +184,9 @@ bool QuadraMultiRack::isEngineEnabled(int slot,
     return s.getFmSynth(0).enabled.load(std::memory_order_relaxed);
   case quadra::EngineType::VaSynth:
     return s.getSynth(0).enabled.load(std::memory_order_relaxed);
+  case quadra::EngineType::Grand73:
+    return grand73[static_cast<size_t>(slot)]->enabled.load(
+        std::memory_order_relaxed);
   case quadra::EngineType::Empty:
   case quadra::EngineType::Count:
     return false;
@@ -203,6 +214,10 @@ void QuadraMultiRack::processEngineChunk(int slot, quadra::EngineType engine,
   case quadra::EngineType::VaSynth:
     s.getSynth(0).processBlock(view, midi);
     break;
+  case quadra::EngineType::Grand73:
+    grand73[static_cast<size_t>(slot)]->processBlock(s.getSoundFont(0), view,
+                                                     midi);
+    break;
   case quadra::EngineType::Empty:
   case quadra::EngineType::Count:
     break;
@@ -223,6 +238,8 @@ juce::var QuadraMultiRack::getEngineState(int index) const {
     return s.getFmSynth(0).getState();
   case quadra::EngineType::VaSynth:
     return s.getSynth(0).getState();
+  case quadra::EngineType::Grand73:
+    return grand73[wrapIndex(index)]->getState();
   case quadra::EngineType::Empty:
   case quadra::EngineType::Count:
     break;
@@ -251,6 +268,9 @@ void QuadraMultiRack::applyEngineState(int index, quadra::EngineType engine,
     break;
   case quadra::EngineType::VaSynth:
     s.getSynth(0).applyState(state);
+    break;
+  case quadra::EngineType::Grand73:
+    grand73[wrapIndex(index)]->applyState(state);
     break;
   case quadra::EngineType::Empty:
   case quadra::EngineType::Count:

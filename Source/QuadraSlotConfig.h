@@ -24,7 +24,8 @@ enum class EngineType : int {
   EpPiano = 3,   // Live EpPianoProcessor (Rhodes / Wurlitzer)
   FmSynth = 4,   // Live FmSynthProcessor (Poloshirt FM)
   VaSynth = 5,   // Live FanfareSynthProcessor (Hairspray VA)
-  Count = 6
+  Grand73 = 6,   // Boutique Grand 73 Concert Piano (Fanfare Studio C)
+  Count = 7
 };
 
 inline constexpr int kNumEngineTypes = static_cast<int>(EngineType::Count);
@@ -57,7 +58,9 @@ enum class FxModuleType : int {
   LushReverb = 4,
   BusComp = 5,
   TubeDrive = 6,
-  Count = 7
+  Phaser = 7,
+  Flanger = 8,
+  Count = 9
 };
 
 inline constexpr int kNumFxModuleTypes = static_cast<int>(FxModuleType::Count);
@@ -78,6 +81,8 @@ inline const char *fxModuleTypeToString(FxModuleType type) noexcept {
   case FxModuleType::LushReverb: return "LushReverb";
   case FxModuleType::BusComp: return "BusComp";
   case FxModuleType::TubeDrive: return "TubeDrive";
+  case FxModuleType::Phaser: return "Phaser";
+  case FxModuleType::Flanger: return "Flanger";
   case FxModuleType::Count: break;
   }
   return "Empty";
@@ -101,6 +106,8 @@ inline const char *fxModuleTypeDisplayName(FxModuleType type) noexcept {
   case FxModuleType::LushReverb: return "Lush Reverb";
   case FxModuleType::BusComp: return "Bus Comp";
   case FxModuleType::TubeDrive: return "Tube Drive";
+  case FxModuleType::Phaser: return "Vintage Phaser";
+  case FxModuleType::Flanger: return "Jet Flanger";
   case FxModuleType::Count: break;
   }
   return "Empty";
@@ -170,6 +177,8 @@ inline const char *engineTypeToString(EngineType engine) noexcept {
     return "FmSynth";
   case EngineType::VaSynth:
     return "VaSynth";
+  case EngineType::Grand73:
+    return "Grand73";
   case EngineType::Count:
     break;
   }
@@ -201,6 +210,8 @@ inline const char *engineTypeDisplayName(EngineType engine) noexcept {
     return "Poloshirt FM";
   case EngineType::VaSynth:
     return "Hairspray VA";
+  case EngineType::Grand73:
+    return "Grand 73";
   case EngineType::Count:
     break;
   }

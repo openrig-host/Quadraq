@@ -33,7 +33,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout buildLayout() {
   return layout;
 }
 
-bool loadDefaultChateauPiano(QuadraMultiRack &rack) {
+bool loadDefaultChateauPiano(QuadraMultiRack &rack, int slotIndex = 0) {
   auto &store = Fanfare::UserSoundPatchStore::getInstance();
   store.refresh(Fanfare::SoundLibraryStore::getInstance().libraryRoot());
   const auto patches = store.patches();
@@ -57,7 +57,7 @@ bool loadDefaultChateauPiano(QuadraMultiRack &rack) {
   const juce::File sf2(found->sf2Path);
   if (!sf2.existsAsFile())
     return false;
-  auto &sf = rack.getSoundFontEngine(0);
+  auto &sf = rack.getSoundFontEngine(slotIndex);
   sf.enabled.store(true, std::memory_order_release);
   sf.applyState(Fanfare::QuadraUserPatchIO::buildProcessorState(*found, sf2));
   return true;
@@ -107,6 +107,8 @@ void QuadraPluginProcessor::setSlotEngine(int index,
   if (index < 0 || index >= quadra::kNumSlots)
     return;
   const auto clamped = quadra::clampEngineType(static_cast<int>(engine));
+  if (clamped == quadra::EngineType::Grand73)
+    loadDefaultChateauPiano(*rack, index);
   rack->getRouting(index).engine.store(static_cast<int>(clamped),
                                        std::memory_order_release);
   setParamValue("slot" + juce::String(index + 1) + "_engine",
@@ -205,15 +207,12 @@ void QuadraPluginProcessor::applyInitMultiDefaults(bool resetMaster) {
     setParamValue("masterEqLow", 0.0f);
     setParamValue("masterEqMid", 0.0f);
     setParamValue("masterEqHigh", 0.0f);
-    // Reset the live 10-band master graphic EQ to flat (0.0 dB, Q 1.414,
-    // enabled), matching the faceplate Flat button.
+    // Reset all 4 output buses (Out A..D): flat 10-band EQ, comp off, gain 0.80, unmuted.
     {
-      auto &strip = rack->getMasterBus().getMasterStrip();
-      for (int b = 0; b < 10; ++b) {
-        strip.eqBands[b].store(0.0f, std::memory_order_release);
-        strip.eqBandQs[b].store(1.414f, std::memory_order_release);
-      }
-      strip.eqEnabled.store(true, std::memory_order_release);
+      auto &mb = rack->getMasterBus();
+      for (int busIdx = 0; busIdx < quadra::QuadraMasterBus::kNumOutputBuses;
+           ++busIdx)
+        mb.getBus(busIdx).resetToFlatDefaults();
     }
     multiName = "Init: Tapedeck";
     loadDefaultChateauPiano(*rack);
@@ -703,6 +702,84 @@ juce::var QuadraPluginProcessor::captureMultiState() {
     eq10->setProperty("qs", juce::var(qs));
     multi->setProperty("masterEq10", juce::var(eq10));
   }
+
+  // Master bus compressor (Out A, additive).
+  {
+    auto &bus0 = rack->getMasterBus().getBus(0);
+    auto *mc = new juce::DynamicObject();
+    mc->setProperty("enabled", bus0.compEnabled.load(std::memory_order_relaxed));
+    mc->setProperty("amount",
+                    static_cast<double>(juce::jlimit(
+                        0.0f, 1.0f, bus0.compAmount.load(std::memory_order_relaxed))));
+    mc->setProperty("ratio",
+                    static_cast<double>(juce::jlimit(
+                        0.0f, 1.0f, bus0.compRatio.load(std::memory_order_relaxed))));
+    mc->setProperty("makeupDb",
+                    static_cast<double>(juce::jlimit(
+                        0.0f, 12.0f, bus0.compMakeupDb.load(std::memory_order_relaxed))));
+    mc->setProperty("attackMs", static_cast<double>(bus0.compAttackMs.load(std::memory_order_relaxed)));
+    mc->setProperty("releaseMs", static_cast<double>(bus0.compReleaseMs.load(std::memory_order_relaxed)));
+    mc->setProperty("mix", static_cast<double>(bus0.compMix.load(std::memory_order_relaxed)));
+    mc->setProperty("scHpf", bus0.compScHpf.load(std::memory_order_relaxed));
+    mc->setProperty("tubeMode", bus0.compTubeMode.load(std::memory_order_relaxed));
+    multi->setProperty("masterComp", juce::var(mc));
+
+    auto *ex = new juce::DynamicObject();
+    ex->setProperty("hpfEnabled", bus0.eqHpfEnabled.load(std::memory_order_relaxed));
+    ex->setProperty("hpfHz", static_cast<double>(bus0.eqHpfHz.load(std::memory_order_relaxed)));
+    ex->setProperty("lpfEnabled", bus0.eqLpfEnabled.load(std::memory_order_relaxed));
+    ex->setProperty("lpfHz", static_cast<double>(bus0.eqLpfHz.load(std::memory_order_relaxed)));
+    ex->setProperty("analogSat", bus0.eqAnalogSat.load(std::memory_order_relaxed));
+    ex->setProperty("autoGain", bus0.eqAutoGain.load(std::memory_order_relaxed));
+    ex->setProperty("limiterCeilingDb", static_cast<double>(bus0.limiterCeilingDb.load(std::memory_order_relaxed)));
+    ex->setProperty("limiterDriveDb", static_cast<double>(bus0.limiterDriveDb.load(std::memory_order_relaxed)));
+    multi->setProperty("masterEqExtras", juce::var(ex));
+  }
+
+  // Auxiliary output buses Out B..D (indices 1..3), additive: full 10-band
+  // EQ + Bus Comp + gain + mute per bus.
+  {
+    juce::Array<juce::var> busVars;
+    for (int busIdx = 1; busIdx < quadra::QuadraMasterBus::kNumOutputBuses;
+         ++busIdx) {
+      auto &bus = rack->getMasterBus().getBus(busIdx);
+      auto *bo = new juce::DynamicObject();
+      bo->setProperty("gain",
+                      static_cast<double>(juce::jlimit(
+                          0.0f, 1.0f, bus.gain.load(std::memory_order_relaxed))));
+      bo->setProperty("mute", bus.mute.load(std::memory_order_relaxed));
+
+      auto *eq10 = new juce::DynamicObject();
+      eq10->setProperty("enabled",
+                        bus.strip.eqEnabled.load(std::memory_order_relaxed));
+      juce::Array<juce::var> bands;
+      juce::Array<juce::var> qs;
+      for (int b = 0; b < 10; ++b) {
+        bands.add(static_cast<double>(juce::jlimit(
+            -12.0f, 12.0f, bus.strip.eqBands[b].load(std::memory_order_relaxed))));
+        qs.add(static_cast<double>(juce::jlimit(
+            0.4f, 8.0f, bus.strip.eqBandQs[b].load(std::memory_order_relaxed))));
+      }
+      eq10->setProperty("bands", juce::var(bands));
+      eq10->setProperty("qs", juce::var(qs));
+      bo->setProperty("eq10", juce::var(eq10));
+
+      auto *co = new juce::DynamicObject();
+      co->setProperty("enabled", bus.compEnabled.load(std::memory_order_relaxed));
+      co->setProperty("amount",
+                      static_cast<double>(juce::jlimit(
+                          0.0f, 1.0f, bus.compAmount.load(std::memory_order_relaxed))));
+      co->setProperty("ratio",
+                      static_cast<double>(juce::jlimit(
+                          0.0f, 1.0f, bus.compRatio.load(std::memory_order_relaxed))));
+      co->setProperty("makeupDb",
+                      static_cast<double>(juce::jlimit(
+                          0.0f, 12.0f, bus.compMakeupDb.load(std::memory_order_relaxed))));
+      bo->setProperty("comp", juce::var(co));
+      busVars.add(juce::var(bo));
+    }
+    multi->setProperty("outputBuses", juce::var(busVars));
+  }
   return juce::var(multi);
 }
 
@@ -914,6 +991,161 @@ void QuadraPluginProcessor::restoreV2State(const juce::var &multi) {
             ? static_cast<bool>(eq10Var.getProperty("enabled", true))
             : true,
         std::memory_order_release);
+  }
+
+  // Master bus compressor (Out A). Missing key -> disabled, safe defaults.
+  {
+    auto &bus0 = rack->getMasterBus().getBus(0);
+    const auto mcVar = multi.getProperty("masterComp", juce::var());
+    bus0.compEnabled.store(
+        mcVar.isObject()
+            ? static_cast<bool>(mcVar.getProperty("enabled", false))
+            : false,
+        std::memory_order_release);
+    bus0.compAmount.store(
+        mcVar.isObject()
+            ? juce::jlimit(0.0f, 1.0f,
+                           static_cast<float>(static_cast<double>(
+                               mcVar.getProperty("amount", 0.35))))
+            : 0.35f,
+        std::memory_order_release);
+    bus0.compRatio.store(
+        mcVar.isObject()
+            ? juce::jlimit(0.0f, 1.0f,
+                           static_cast<float>(static_cast<double>(
+                               mcVar.getProperty("ratio", 0.35))))
+            : 0.35f,
+        std::memory_order_release);
+    bus0.compMakeupDb.store(
+        mcVar.isObject()
+            ? juce::jlimit(0.0f, 12.0f,
+                           static_cast<float>(static_cast<double>(
+                               mcVar.getProperty("makeupDb", 0.0))))
+            : 0.0f,
+        std::memory_order_release);
+    bus0.compAttackMs.store(
+        mcVar.isObject()
+            ? juce::jlimit(1.0f, 80.0f,
+                           static_cast<float>(static_cast<double>(
+                               mcVar.getProperty("attackMs", 12.0))))
+            : 12.0f,
+        std::memory_order_release);
+    bus0.compReleaseMs.store(
+        mcVar.isObject()
+            ? juce::jlimit(30.0f, 600.0f,
+                           static_cast<float>(static_cast<double>(
+                               mcVar.getProperty("releaseMs", 180.0))))
+            : 180.0f,
+        std::memory_order_release);
+    bus0.compMix.store(
+        mcVar.isObject()
+            ? juce::jlimit(0.0f, 1.0f,
+                           static_cast<float>(static_cast<double>(
+                               mcVar.getProperty("mix", 1.0))))
+            : 1.0f,
+        std::memory_order_release);
+    bus0.compScHpf.store(
+        mcVar.isObject() ? static_cast<bool>(mcVar.getProperty("scHpf", false))
+                         : false,
+        std::memory_order_release);
+    bus0.compTubeMode.store(
+        mcVar.isObject() ? static_cast<bool>(mcVar.getProperty("tubeMode", false))
+                         : false,
+        std::memory_order_release);
+
+    const auto exVar = multi.getProperty("masterEqExtras", juce::var());
+    bus0.eqHpfEnabled.store(exVar.isObject() ? static_cast<bool>(exVar.getProperty("hpfEnabled", false)) : false,
+                            std::memory_order_release);
+    bus0.eqHpfHz.store(exVar.isObject() ? juce::jlimit(20.0f, 300.0f, static_cast<float>(static_cast<double>(exVar.getProperty("hpfHz", 30.0)))) : 30.0f,
+                       std::memory_order_release);
+    bus0.eqLpfEnabled.store(exVar.isObject() ? static_cast<bool>(exVar.getProperty("lpfEnabled", false)) : false,
+                            std::memory_order_release);
+    bus0.eqLpfHz.store(exVar.isObject() ? juce::jlimit(4000.0f, 18000.0f, static_cast<float>(static_cast<double>(exVar.getProperty("lpfHz", 18000.0)))) : 18000.0f,
+                       std::memory_order_release);
+    bus0.eqAnalogSat.store(exVar.isObject() ? static_cast<bool>(exVar.getProperty("analogSat", false)) : false,
+                           std::memory_order_release);
+    bus0.eqAutoGain.store(exVar.isObject() ? static_cast<bool>(exVar.getProperty("autoGain", false)) : false,
+                          std::memory_order_release);
+    bus0.limiterCeilingDb.store(exVar.isObject() ? juce::jlimit(-12.0f, -0.1f, static_cast<float>(static_cast<double>(exVar.getProperty("limiterCeilingDb", -0.3)))) : -0.3f,
+                                std::memory_order_release);
+    bus0.limiterDriveDb.store(exVar.isObject() ? juce::jlimit(0.0f, 12.0f, static_cast<float>(static_cast<double>(exVar.getProperty("limiterDriveDb", 0.0)))) : 0.0f,
+                              std::memory_order_release);
+  }
+
+  // Auxiliary output buses Out B..D (indices 1..3). Missing -> clean defaults.
+  {
+    const auto busesVar = multi.getProperty("outputBuses", juce::var());
+    const auto *busesArr = busesVar.getArray();
+    for (int busIdx = 1; busIdx < quadra::QuadraMasterBus::kNumOutputBuses;
+         ++busIdx) {
+      auto &bus = rack->getMasterBus().getBus(busIdx);
+      const int arrIdx = busIdx - 1;
+      if (busesArr == nullptr || arrIdx >= busesArr->size() ||
+          !(*busesArr)[arrIdx].isObject()) {
+        bus.resetToFlatDefaults();
+        continue;
+      }
+      const auto &bo = (*busesArr)[arrIdx];
+      bus.gain.store(
+          juce::jlimit(0.0f, 1.0f,
+                       static_cast<float>(static_cast<double>(
+                           bo.getProperty("gain", 0.80)))),
+          std::memory_order_release);
+      bus.mute.store(static_cast<bool>(bo.getProperty("mute", false)),
+                     std::memory_order_release);
+
+      const auto eq10Var = bo.getProperty("eq10", juce::var());
+      const auto *bandsArr =
+          eq10Var.getProperty("bands", juce::var()).getArray();
+      const auto *qsArr = eq10Var.getProperty("qs", juce::var()).getArray();
+      for (int b = 0; b < 10; ++b) {
+        float bandDb = 0.0f;
+        float bandQ = 1.414f;
+        if (bandsArr != nullptr && b < bandsArr->size())
+          bandDb = juce::jlimit(
+              -12.0f, 12.0f,
+              static_cast<float>(static_cast<double>((*bandsArr)[b])));
+        if (qsArr != nullptr && b < qsArr->size())
+          bandQ = juce::jlimit(
+              0.4f, 8.0f,
+              static_cast<float>(static_cast<double>((*qsArr)[b])));
+        bus.strip.eqBands[b].store(bandDb, std::memory_order_release);
+        bus.strip.eqBandQs[b].store(bandQ, std::memory_order_release);
+      }
+      bus.strip.eqEnabled.store(
+          eq10Var.isObject()
+              ? static_cast<bool>(eq10Var.getProperty("enabled", true))
+              : true,
+          std::memory_order_release);
+
+      const auto coVar = bo.getProperty("comp", juce::var());
+      bus.compEnabled.store(
+          coVar.isObject()
+              ? static_cast<bool>(coVar.getProperty("enabled", false))
+              : false,
+          std::memory_order_release);
+      bus.compAmount.store(
+          coVar.isObject()
+              ? juce::jlimit(0.0f, 1.0f,
+                             static_cast<float>(static_cast<double>(
+                                 coVar.getProperty("amount", 0.35))))
+              : 0.35f,
+          std::memory_order_release);
+      bus.compRatio.store(
+          coVar.isObject()
+              ? juce::jlimit(0.0f, 1.0f,
+                             static_cast<float>(static_cast<double>(
+                                 coVar.getProperty("ratio", 0.35))))
+              : 0.35f,
+          std::memory_order_release);
+      bus.compMakeupDb.store(
+          coVar.isObject()
+              ? juce::jlimit(0.0f, 12.0f,
+                             static_cast<float>(static_cast<double>(
+                                 coVar.getProperty("makeupDb", 0.0))))
+              : 0.0f,
+          std::memory_order_release);
+    }
   }
 }
 

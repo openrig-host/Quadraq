@@ -1,5 +1,6 @@
 #include "QuadraMultiView.h"
 
+#include "QuadraHardwareStyle.h"
 #include "QuadraMultiFxTab.h"
 #include "QuadraMultiMixerTab.h"
 #include "QuadraMultiSoundsTab.h"
@@ -24,43 +25,42 @@ QuadraMultiView::QuadraMultiView(QuadraPluginProcessor &p,
     : proc(p), onEditSlot(std::move(onEditSlotIn)) {
   for (int t = 0; t < kNumTabs; ++t) {
     auto &button = tabButtons[t];
+    button.setLookAndFeel(&hw::sharedHwLaf());
     button.setButtonText(TR_ID(kTabIds[t], kTabEn[t]));
     button.setClickingTogglesState(true);
     button.setRadioGroupId(7301);
     button.setColour(juce::TextButton::buttonOnColourId,
-                     juce::Colour(kCardSelected));
+                     juce::Colour(0xfff0aa3c));
     button.setColour(juce::TextButton::buttonColourId,
-                     juce::Colour(kBarBg));
+                     juce::Colour(0xff1e222a));
     button.setColour(juce::TextButton::textColourOffId,
-                     juce::Colour(kMutedText));
+                     juce::Colour(0xffb8c0cc));
     button.setColour(juce::TextButton::textColourOnId,
-                     juce::Colour(kText));
+                     juce::Colour(0xff171005));
     button.onClick = [this, t] { setActiveTabIndex(t); };
     addAndMakeVisible(button);
   }
   setActiveTabIndex(kSoundsTab);
 }
 
-QuadraMultiView::~QuadraMultiView() = default;
+QuadraMultiView::~QuadraMultiView() {
+  for (int t = 0; t < kNumTabs; ++t)
+    tabButtons[t].setLookAndFeel(nullptr);
+}
 
 void QuadraMultiView::paint(juce::Graphics &g) {
-  g.fillAll(juce::Colour(kBackdrop));
-  // Subtle recessed hardware sub-tab rail.
-  g.setColour(juce::Colour(kBarBg));
+  g.fillAll(juce::Colour(0xff0b0d11));
+  // Brushed dark-metal studio sub-tab bezel.
+  juce::ColourGradient rail(juce::Colour(0xff1c2028), 0.0f, 0.0f,
+                            juce::Colour(0xff111419), 0.0f,
+                            static_cast<float>(kHeaderHeight), false);
+  g.setGradientFill(rail);
   g.fillRect(0, 0, getWidth(), kHeaderHeight);
-  g.setColour(juce::Colour(kBorder));
+  g.setColour(juce::Colour(0x18ffffff));
+  g.drawHorizontalLine(0, 0.0f, static_cast<float>(getWidth()));
+  g.setColour(juce::Colour(0xff2c323d));
   g.drawHorizontalLine(kHeaderHeight - 1, 0.0f,
                        static_cast<float>(getWidth()));
-
-  // Crisp amber bottom indicator rail under the active tab.
-  if (activeTabIndex >= 0 && activeTabIndex < kNumTabs) {
-    const auto b = tabButtons[activeTabIndex].getBounds();
-    g.setColour(juce::Colour(kAccent));
-    g.fillRoundedRectangle(static_cast<float>(b.getX() + 6),
-                           static_cast<float>(kHeaderHeight - 3),
-                           static_cast<float>(juce::jmax(12, b.getWidth() - 12)),
-                           2.5f, 1.0f);
-  }
 }
 
 void QuadraMultiView::resized() {
@@ -97,7 +97,8 @@ void QuadraMultiView::rebuildActiveTab() {
     activeTab = std::make_unique<QuadraMultiSoundsTab>(proc, onEditSlot);
     break;
   case kMixerTab:
-    activeTab = std::make_unique<QuadraMultiMixerTab>(proc, onEditSlot);
+    activeTab = std::make_unique<QuadraMultiMixerTab>(
+        proc, onEditSlot, [this](int busIdx) { openMasterBusEq(busIdx); });
     break;
   case kFxTab:
     activeTab = std::make_unique<QuadraMultiFxTab>(proc);
@@ -112,6 +113,12 @@ void QuadraMultiView::rebuildActiveTab() {
   if (activeTab != nullptr)
     addAndMakeVisible(*activeTab);
   resized();
+}
+
+void QuadraMultiView::openMasterBusEq(int busIndex) {
+  setActiveTabIndex(kFxTab);
+  if (auto *fx = dynamic_cast<QuadraMultiFxTab *>(activeTab.get()))
+    fx->setMasterBusIndex(busIndex);
 }
 
 void QuadraMultiView::refreshLabels() {

@@ -77,7 +77,7 @@ namespace detail {
 
 inline juce::StringArray slotEngineChoices() {
   return {"Empty", "Tapedeck", "B3 Organ", "Electric Piano", "Poloshirt FM",
-          "Hairspray VA"};
+          "Hairspray VA", "Grand 73"};
 }
 
 inline juce::StringArray midiChannelChoices() {
@@ -115,7 +115,7 @@ inline std::vector<ParamSpec> buildParamSpecs() {
     // Init Multi: Slot 1 starts on the Sampler, Slots 2-4 start Empty.
     const float engineDefault = (s == 1) ? 1.0f : 0.0f;
     specs.push_back({prefix + "engine", label + "Engine", Kind::Choice, 0.0f,
-                     5.0f, engineDefault, 0.0f, slotEngineChoices()});
+                     6.0f, engineDefault, 0.0f, slotEngineChoices()});
     specs.push_back(
         {prefix + "level", label + "Level", Kind::Float, 0.0f, 1.0f, 0.80f});
     specs.push_back(

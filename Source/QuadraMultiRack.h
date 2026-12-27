@@ -8,6 +8,7 @@
 
 #include "QuadraSlotConfig.h"
 #include "QuadraFxRack.h"
+#include "QuadraGrand73Processor.h"
 #include "QuadraMasterBus.h"
 #include "RackSlot.h"
 
@@ -103,6 +104,15 @@ public:
   float getMasterGainReductionDb() const noexcept {
     return masterBus->getGainReductionDb();
   }
+  float getMasterCompGainReductionDb() const noexcept {
+    return masterBus->getCompGainReductionDb();
+  }
+  float getBusPeakL(int busIndex) const noexcept {
+    return masterBus->getBus(busIndex).peakL.load(std::memory_order_relaxed);
+  }
+  float getBusPeakR(int busIndex) const noexcept {
+    return masterBus->getBus(busIndex).peakR.load(std::memory_order_relaxed);
+  }
 
   // Live engine accessors (chain index 0 of each slot's RackSlot).
   Fanfare::SoundFontProcessor &getSoundFontEngine(int index) noexcept {
@@ -119,6 +129,9 @@ public:
   }
   FanfareSynthProcessor &getVaEngine(int index) noexcept {
     return slots[wrapIndex(index)]->getSynth(0);
+  }
+  quadra::Grand73Processor &getGrand73Engine(int index) noexcept {
+    return *grand73[wrapIndex(index)];
   }
 
   // State of the slot's currently assigned engine (message thread).
@@ -159,6 +172,8 @@ private:
 
   // Heap-allocated: each RackSlot embeds the full live engine suite (~1.09 MB).
   std::array<std::unique_ptr<RackSlot>, quadra::kNumSlots> slots;
+  std::array<std::unique_ptr<quadra::Grand73Processor>, quadra::kNumSlots>
+      grand73;
 
   // Heap-allocated: each aux rack pre-allocates ~3.5 MB of module DSP.
   std::array<std::unique_ptr<quadra::QuadraFxRack>, quadra::kNumAuxRacks>

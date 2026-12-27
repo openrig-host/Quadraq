@@ -40,6 +40,7 @@ public:
 
   void setActiveTabIndex(int index);
   int getActiveTabIndex() const noexcept { return activeTabIndex; }
+  void openMasterBusEq(int busIndex);
   juce::Component *getActiveTabComponent() const noexcept {
     return activeTab.get();
   }

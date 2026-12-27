@@ -101,6 +101,15 @@ public:
   float getMasterGainReductionDb() const noexcept {
     return rack->getMasterGainReductionDb();
   }
+  bool isOutputBusEnabled(int busIndex) const noexcept {
+    if (busIndex == 0)
+      return true;
+    if (busIndex < 0 || busIndex >= quadra::QuadraMasterBus::kNumOutputBuses)
+      return false;
+    if (const auto *bus = getBus(false, busIndex))
+      return bus->isEnabled();
+    return false;
+  }
   int getAndClearLastInputNote() noexcept {
     return lastInputNote.exchange(-1, std::memory_order_acq_rel);
   }
