@@ -2,6 +2,7 @@
 
 #include "BoutiqueLookAndFeel.h"
 #include "Grand73AssetsData.h"
+#include "I18n.h"
 #include "QuadraHardwareStyle.h"
 #include "QuadraHwSpritesData.h"
 #include "QuadraUiStyle.h"
@@ -537,10 +538,10 @@ QuadraGrand73Component::QuadraGrand73Component(quadra::Grand73Processor &eng)
     addAndMakeVisible(b);
   };
 
-  cfgKeycap(saveButton, "Save", 0xff2c2a27, false);
+  cfgKeycap(saveButton, TR_ID("grand73:save", "Save"), 0xff2c2a27, false);
   saveButton.onClick = [this] { refreshFromEngine(); };
 
-  cfgKeycap(initButton, "Init", 0xff2c2a27, false);
+  cfgKeycap(initButton, TR_ID("grand73:init", "Init"), 0xff2c2a27, false);
   initButton.onClick = [this] {
     engine.applyFactoryPreset(0);
     presetBox.setSelectedId(1, juce::dontSendNotification);
@@ -564,12 +565,12 @@ QuadraGrand73Component::QuadraGrand73Component(quadra::Grand73Processor &eng)
   };
 
   // Bay 1: Tone EQ
-  cfgKeycap(eqEnableBtn, "ENABLE", 0xffc6baa4, true, true);
+  cfgKeycap(eqEnableBtn, TR_ID("grand73:enable", "ENABLE"), 0xffc6baa4, true, true);
   eqEnableBtn.onClick = [this] {
     engine.eqEnabled.store(eqEnableBtn.getToggleState(), std::memory_order_release);
     repaint();
   };
-  cfgKeycap(eqAnalogBtn, "ANALOG", 0xffc6baa4, true, true);
+  cfgKeycap(eqAnalogBtn, TR_ID("grand73:analog", "ANALOG"), 0xffc6baa4, true, true);
   eqAnalogBtn.onClick = [this] {
     engine.eqAnalog.store(eqAnalogBtn.getToggleState(), std::memory_order_release);
     repaint();
@@ -589,7 +590,12 @@ QuadraGrand73Component::QuadraGrand73Component(quadra::Grand73Processor &eng)
   }
 
   // Bay 2: Room Spaces
-  const char *rNames[4] = {"HALL", "STAGE", "STUDIO", "CHAMBER"};
+  const juce::String rNames[4] = {
+      TR_ID("grand73:hall", "HALL"),
+      TR_ID("grand73:stage", "STAGE"),
+      TR_ID("grand73:studio", "STUDIO"),
+      TR_ID("grand73:chamber", "CHAMBER"),
+  };
   for (int i = 0; i < 4; ++i) {
     auto &b = roomBtns[static_cast<size_t>(i)];
     cfgKeycap(b, rNames[i], 0xff9f9788, true, true);
@@ -603,7 +609,7 @@ QuadraGrand73Component::QuadraGrand73Component(quadra::Grand73Processor &eng)
   const double rMin[5] = {0.0, 0.0, 0.0, 0.0, 0.0};
   const double rMax[5] = {1.0, 1.0, 120.0, 1.0, 1.0};
   const double rStep[5] = {0.01, 0.01, 1.0, 0.01, 0.01};
-  const double rDef[5] = {0.62, 0.58, 18.0, 0.42, 0.28};
+  const double rDef[5] = {0.36, 0.28, 8.0, 0.36, 0.14};
   std::atomic<float> *rTargets[5] = {&engine.roomSize, &engine.roomDecay,
                                      &engine.roomPreDelayMs, &engine.roomDamping,
                                      &engine.roomMix};
@@ -624,7 +630,11 @@ QuadraGrand73Component::QuadraGrand73Component(quadra::Grand73Processor &eng)
   addAndMakeVisible(*micBatSwitch);
 
   // Bay 3: MIDI & Expression
-  const char *vNames[3] = {"SOFT", "LINEAR", "HARD"};
+  const juce::String vNames[3] = {
+      TR_ID("grand73:soft", "SOFT"),
+      TR_ID("grand73:linear", "LINEAR"),
+      TR_ID("grand73:hard", "HARD"),
+  };
   for (int i = 0; i < 3; ++i) {
     auto &b = velModeBtns[static_cast<size_t>(i)];
     cfgKeycap(b, vNames[i], 0xff9c9486, true, true);
@@ -723,7 +733,8 @@ void QuadraGrand73Component::paint(juce::Graphics &g) {
 
     g.setColour(juce::Colour(0xffe5d8be));
     g.setFont(grandFont(10.5f, true, 0.06f));
-    g.drawText("MASTER OUTPUT", masterLblBounds, juce::Justification::centred);
+    g.drawFittedText(TR_ID("grand73:master_output", "MASTER OUTPUT"),
+                     masterLblBounds, juce::Justification::centred, 1, 0.8f);
   }
 
   // 2. Exact raster Studio Banner cropped from mockup (Fanfare Studio C sign,
@@ -762,15 +773,15 @@ void QuadraGrand73Component::paint(juce::Graphics &g) {
                       baysBounds.getHeight()});
 
   // Flanking horizontal divider lines around bay titles.
-  drawFlankedTitle(g, eqHeaderBounds, "TONE EQ", juce::Colour(0xff251c10),
-                   juce::Colour(0x66403422), 15.0f);
-  drawFlankedTitle(g, roomHeaderBounds, "ROOM SPACES", juce::Colour(0xfff4e8d2),
-                   juce::Colour(0x55d8c8a8), 15.0f);
-  drawFlankedTitle(g, midiHeaderBounds, "MIDI & EXPRESSION",
+  drawFlankedTitle(g, eqHeaderBounds, TR_ID("grand73:tone_eq", "TONE EQ"),
+                   juce::Colour(0xff251c10), juce::Colour(0x66403422), 15.0f);
+  drawFlankedTitle(g, roomHeaderBounds, TR_ID("grand73:room_spaces", "ROOM SPACES"),
                    juce::Colour(0xfff4e8d2), juce::Colour(0x55d8c8a8), 15.0f);
-  drawFlankedTitle(g, velSubHdrBounds, "VELOCITY CURVE",
+  drawFlankedTitle(g, midiHeaderBounds, TR_ID("grand73:midi_expression", "MIDI & EXPRESSION"),
+                   juce::Colour(0xfff4e8d2), juce::Colour(0x55d8c8a8), 15.0f);
+  drawFlankedTitle(g, velSubHdrBounds, TR_ID("grand73:velocity_curve", "VELOCITY CURVE"),
                    juce::Colour(0xffe0d3ba), juce::Colour(0x44cbbda3), 11.5f);
-  drawFlankedTitle(g, ccSubHdrBounds, "CC ADJUSTMENTS",
+  drawFlankedTitle(g, ccSubHdrBounds, TR_ID("grand73:cc_adjustments", "CC ADJUSTMENTS"),
                    juce::Colour(0xffe0d3ba), juce::Colour(0x44cbbda3), 11.5f);
 
   // --- BAY 1 SCREEN: TONE EQ (Axes + Cyan RTA fill + Golden Curve + Nodes) ---
@@ -876,11 +887,16 @@ void QuadraGrand73Component::paint(juce::Graphics &g) {
     g.drawHorizontalLine(static_cast<int>(hdrBar.getBottom()), inner.getX(), inner.getRight());
 
     const int rm = engine.roomMode.load();
-    const char *rTitles[4] = {"CONCERT HALL", "STAGE", "STUDIO", "CHAMBER"};
+    const juce::String rTitles[4] = {
+        TR_ID("grand73:concert_hall", "CONCERT HALL"),
+        TR_ID("grand73:stage", "STAGE"),
+        TR_ID("grand73:studio", "STUDIO"),
+        TR_ID("grand73:chamber", "CHAMBER"),
+    };
     g.setColour(juce::Colour(0xfff4e8d2));
     g.setFont(grandFont(12.5f, true, 0.10f));
-    g.drawText(rTitles[juce::jlimit(0, 3, rm)], hdrBar.toNearestInt(),
-               juce::Justification::centred);
+    g.drawFittedText(rTitles[juce::jlimit(0, 3, rm)], hdrBar.toNearestInt(),
+                     juce::Justification::centred, 1, 0.85f);
 
     const auto plot = inner.withTrimmedTop(24.0f).reduced(6.0f, 6.0f);
     g.setColour(juce::Colour(0x16ffffff));
@@ -963,59 +979,85 @@ void QuadraGrand73Component::paint(juce::Graphics &g) {
   }
 
   // --- KNOB LABELS & RECESSED DIGITAL READOUT PILLS ---
-  const char *eqNames[5] = {"LOW", "LOW-MID", "HIGH-MID", "HIGH", "AIR"};
+  const juce::String eqNames[5] = {
+      TR_ID("grand73:low", "LOW"),
+      TR_ID("grand73:low_mid", "LOW-MID"),
+      TR_ID("grand73:high_mid", "HIGH-MID"),
+      TR_ID("grand73:high", "HIGH"),
+      TR_ID("grand73:air", "AIR"),
+  };
   for (int i = 0; i < 5; ++i) {
     g.setColour(juce::Colour(0xff23190d));
     g.setFont(grandFont(11.0f, true, 0.05f));
-    g.drawText(eqNames[i], eqLblBounds[static_cast<size_t>(i)],
-               juce::Justification::centred);
+    g.drawFittedText(eqNames[i], eqLblBounds[static_cast<size_t>(i)],
+                     juce::Justification::centred, 1, 0.8f);
     const double v = eqKnobs[static_cast<size_t>(i)].getValue();
     drawReadoutPill(g, eqPillBounds[static_cast<size_t>(i)],
                     (v >= 0 ? "+" : "") + juce::String(v, 1) + " dB");
   }
 
-  const char *rmNames[5] = {"SIZE", "DECAY", "PRE-DELAY", "DAMPING", "MIX"};
+  const juce::String rmNames[5] = {
+      TR_ID("grand73:size", "SIZE"),
+      TR_ID("grand73:decay", "DECAY"),
+      TR_ID("grand73:pre_delay", "PRE-DELAY"),
+      TR_ID("grand73:damping", "DAMPING"),
+      TR_ID("grand73:mix", "MIX"),
+  };
   for (int i = 0; i < 5; ++i) {
     g.setColour(juce::Colour(0xfff2e8d5));
     g.setFont(grandFont(10.5f, true, 0.05f));
-    g.drawText(rmNames[i], roomLblBounds[static_cast<size_t>(i)],
-               juce::Justification::centred);
+    g.drawFittedText(rmNames[i], roomLblBounds[static_cast<size_t>(i)],
+                     juce::Justification::centred, 1, 0.8f);
   }
 
   g.setColour(juce::Colour(engine.micRoomPerspective.load() ? 0xffa89e8c : 0xfff4b042));
   g.setFont(grandFont(11.5f, true, 0.07f));
-  g.drawText("CLOSE", micCloseLblBounds, juce::Justification::centredRight);
+  g.drawFittedText(TR_ID("grand73:close", "CLOSE"), micCloseLblBounds,
+                   juce::Justification::centredRight, 1, 0.8f);
   g.setColour(juce::Colour(engine.micRoomPerspective.load() ? 0xfff4b042 : 0xffa89e8c));
-  g.drawText("ROOM", micRoomLblBounds, juce::Justification::centredLeft);
+  g.drawFittedText(TR_ID("grand73:room", "ROOM"), micRoomLblBounds,
+                   juce::Justification::centredLeft, 1, 0.8f);
 
-  const char *velNames[3] = {"CURVE", "MIN", "MAX"};
+  const juce::String velNames[3] = {
+      TR_ID("grand73:curve", "CURVE"),
+      TR_ID("grand73:min", "MIN"),
+      TR_ID("grand73:max", "MAX"),
+  };
   for (int i = 0; i < 3; ++i) {
     g.setColour(juce::Colour(0xfff2e8d5));
     g.setFont(grandFont(11.0f, true, 0.05f));
-    g.drawText(velNames[i], velLblBounds[static_cast<size_t>(i)],
-               juce::Justification::centred);
+    g.drawFittedText(velNames[i], velLblBounds[static_cast<size_t>(i)],
+                     juce::Justification::centred, 1, 0.8f);
   }
 
   // HALF-PEDAL bat toggle labels
   g.setColour(juce::Colour(0xfff2e8d5));
   g.setFont(grandFont(10.0f, true, 0.04f));
-  g.drawText("HALF-PEDAL", halfPedTitleBounds, juce::Justification::centred);
+  g.drawFittedText(TR_ID("grand73:half_pedal", "HALF-PEDAL"), halfPedTitleBounds,
+                   juce::Justification::centred, 1, 0.8f);
   g.setFont(grandFont(10.5f, true, 0.04f));
   g.setColour(juce::Colour(engine.halfPedal.load() ? 0xfff4b042 : 0xffa89e8c));
-  g.drawText("On", halfPedOnBounds, juce::Justification::centred);
+  g.drawFittedText(TR_ID("grand73:on", "On"), halfPedOnBounds,
+                   juce::Justification::centred, 1, 0.8f);
   g.setColour(juce::Colour(engine.halfPedal.load() ? 0xffa89e8c : 0xfff4b042));
-  g.drawText("Off", halfPedOffBounds, juce::Justification::centred);
+  g.drawFittedText(TR_ID("grand73:off", "Off"), halfPedOffBounds,
+                   juce::Justification::centred, 1, 0.8f);
 
   const char *ccTop[4] = {"CC64", "CC11", "CC67", "CC1"};
-  const char *ccBot[4] = {"SUSTAIN", "EXPR", "SOFT", "MOD"};
+  const juce::String ccBot[4] = {
+      TR_ID("grand73:sustain", "SUSTAIN"),
+      TR_ID("grand73:expr", "EXPR"),
+      TR_ID("grand73:soft", "SOFT"),
+      TR_ID("grand73:mod", "MOD"),
+  };
   for (int i = 0; i < 4; ++i) {
     g.setColour(juce::Colour(0xfff2e8d5));
     g.setFont(grandFont(11.0f, true, 0.05f));
     g.drawText(ccTop[i], ccTopLblBounds[static_cast<size_t>(i)],
                juce::Justification::centred);
     g.setFont(grandFont(10.0f, true, 0.05f));
-    g.drawText(ccBot[i], ccBotLblBounds[static_cast<size_t>(i)],
-               juce::Justification::centred);
+    g.drawFittedText(ccBot[i], ccBotLblBounds[static_cast<size_t>(i)],
+                     juce::Justification::centred, 1, 0.8f);
     drawReadoutPill(g, ccPillBounds[static_cast<size_t>(i)],
                     juce::String(static_cast<int>(ccKnobs[static_cast<size_t>(i)].getValue())));
   }
