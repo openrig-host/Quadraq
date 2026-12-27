@@ -44,7 +44,7 @@ public:
   int getTotalCount() const noexcept { return (int)entries.size(); }
   int getFilteredCount() const noexcept { return (int)filtered.size(); }
   void setSearchText(const juce::String &text);
-  // -1 = All, 0 = Multis, 1..5 = quadra::EngineType value.
+  // -1 = All, 0 = Multis, 1..6 = quadra::EngineType value.
   void setEngineFilter(int filter);
   // -1 = All, 0..8 = index into QuadraSoundCatalog::categories().
   void setCategoryFilter(int filter);
@@ -79,7 +79,7 @@ private:
   juce::Array<int> filtered; // indices into entries
 
   int targetSlot = 0;
-  int engineFilter = -1;   // -1 All, 0 Multis, 1..5 EngineType
+  int engineFilter = -1;   // -1 All, 0 Multis, 1..6 EngineType
   int categoryFilter = -1; // -1 All, 0..8 categories()
   bool userOnly = false;
   int selectedFilteredIdx = 0;
@@ -94,7 +94,7 @@ private:
 
   juce::TextButton editSlotButton;
   juce::TextButton previewLoadButton;
-  juce::TextButton enginePills[7];    // All, Multis, 5 engines
+  juce::TextButton enginePills[8];    // All, Multis, 6 engines
   juce::TextButton categoryPills[10]; // All + 9 categories (index 1 hidden)
   juce::TextEditor searchBox;
   juce::Label countLabel;

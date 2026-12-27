@@ -37,8 +37,8 @@ QuadraMultiRack::QuadraMultiRack() {
     slotPeak[static_cast<size_t>(i)].store(0.0f, std::memory_order_relaxed);
   }
 
-  // Init Multi default: Slot 1 = Sampler, Slots 2-4 = Empty.
-  routing[0].engine.store(static_cast<int>(quadra::EngineType::SoundFont),
+  // Init Multi default: Slot 1 = Grand 73, Slots 2-4 = Empty.
+  routing[0].engine.store(static_cast<int>(quadra::EngineType::Grand73),
                           std::memory_order_release);
 
   // Phase 4: heap-allocated aux FX racks (~3.5 MB of pre-allocated module

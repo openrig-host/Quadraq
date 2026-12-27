@@ -222,12 +222,17 @@ void QuadraPluginEditor::rebuildMountedView() {
   }
 
   if (multiWorkspaceActive) {
+    juce::Component::SafePointer<QuadraPluginEditor> safeEd(this);
     activeView = std::make_unique<quadra::ui::QuadraMultiView>(
-        proc, [this](int slot) {
-          // MIXER "Edit" button: jump straight to that slot's faceplate.
-          setMultiWorkspaceActive(false);
-          proc.setSelectedSlot(slot);
-          syncMountedView();
+        proc, [safeEd](int slot) {
+          // Defer view teardown past the button callback so QuadraMultiView
+          // (and this lambda) are never destroyed while still on the stack.
+          juce::MessageManager::callAsync([safeEd, slot] {
+            if (safeEd == nullptr)
+              return;
+            safeEd->proc.setSelectedSlot(slot);
+            safeEd->setMultiWorkspaceActive(false);
+          });
         });
     addAndMakeVisible(*activeView);
     slotBar.refreshFromProcessor();
@@ -242,24 +247,34 @@ void QuadraPluginEditor::rebuildMountedView() {
     activeView =
         std::make_unique<quadra::ui::QuadraEmptySlotView>(proc, mountedSlot);
   } else {
-    // Chain slot 0 of the selected slot's RackSlot. Each component's close
-    // callback is a no-op inside a plugin host; the DAW owns window lifetime.
+    // Chain slot 0 of the selected slot's RackSlot. Clicking X on any
+    // instrument faceplate returns cleanly to MULTI -> MIXER.
+    juce::Component::SafePointer<QuadraPluginEditor> safeEd(this);
+    auto returnToMixer = [safeEd] {
+      juce::MessageManager::callAsync([safeEd] {
+        if (safeEd == nullptr)
+          return;
+        safeEd->setMultiWorkspaceActive(true);
+        if (auto *mv = safeEd->getMultiView())
+          mv->setActiveTabIndex(quadra::ui::QuadraMultiView::kMixerTab);
+      });
+    };
     auto &slot = proc.getSlot(mountedSlot);
     switch (mountedEngine) {
     case quadra::EngineType::SoundFont:
-      activeView = std::make_unique<SoundFontComponent>(slot, [] {}, 0);
+      activeView = std::make_unique<SoundFontComponent>(slot, returnToMixer, 0);
       break;
     case quadra::EngineType::B3Organ:
-      activeView = std::make_unique<B3OrganComponent>(slot, [] {}, 0);
+      activeView = std::make_unique<B3OrganComponent>(slot, returnToMixer, 0);
       break;
     case quadra::EngineType::EpPiano:
-      activeView = std::make_unique<EpPianoComponent>(slot, [] {}, 0);
+      activeView = std::make_unique<EpPianoComponent>(slot, returnToMixer, 0);
       break;
     case quadra::EngineType::FmSynth:
-      activeView = std::make_unique<FmSynthComponent>(slot, [] {}, 0);
+      activeView = std::make_unique<FmSynthComponent>(slot, returnToMixer, 0);
       break;
     case quadra::EngineType::VaSynth:
-      activeView = std::make_unique<FanfareSynthComponent>(slot, [] {}, 0);
+      activeView = std::make_unique<FanfareSynthComponent>(slot, returnToMixer, 0);
       break;
     case quadra::EngineType::Grand73:
       activeView = std::make_unique<quadra::ui::QuadraGrand73Component>(

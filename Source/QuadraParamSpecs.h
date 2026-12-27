@@ -112,8 +112,8 @@ inline std::vector<ParamSpec> buildParamSpecs() {
     const juce::String prefix = "slot" + n + "_";
     const juce::String label = "Slot " + n + " ";
 
-    // Init Multi: Slot 1 starts on the Sampler, Slots 2-4 start Empty.
-    const float engineDefault = (s == 1) ? 1.0f : 0.0f;
+    // Init Multi: Slot 1 starts on Grand 73 (6), Slots 2-4 start Empty (0).
+    const float engineDefault = (s == 1) ? 6.0f : 0.0f;
     specs.push_back({prefix + "engine", label + "Engine", Kind::Choice, 0.0f,
                      6.0f, engineDefault, 0.0f, slotEngineChoices()});
     specs.push_back(

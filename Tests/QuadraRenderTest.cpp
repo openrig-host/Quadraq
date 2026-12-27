@@ -164,8 +164,8 @@ int main() {
 
   // --- Init Multi default state --------------------------------------------
   {
-    check(proc->getSlotEngine(0) == quadra::EngineType::SoundFont,
-          "init: Slot 1 starts on the Sampler");
+    check(proc->getSlotEngine(0) == quadra::EngineType::Grand73,
+          "init: Slot 1 starts on Grand 73");
     check(proc->getSlotEngine(1) == quadra::EngineType::Empty &&
               proc->getSlotEngine(2) == quadra::EngineType::Empty &&
               proc->getSlotEngine(3) == quadra::EngineType::Empty,

@@ -174,7 +174,7 @@ private:
   std::atomic<float> masterGain{0.80f};
   std::atomic<int> selectedSlot{0};
   std::atomic<int> lastInputNote{-1};
-  juce::String multiName = "Init: Tapedeck"; // message-thread only
+  juce::String multiName = "Init: Grand 73"; // message-thread only
 
   double currentSampleRate = 44100.0;
   int preparedMaxBlock = 8192;

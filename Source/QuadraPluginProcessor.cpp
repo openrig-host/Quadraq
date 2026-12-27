@@ -214,7 +214,7 @@ void QuadraPluginProcessor::applyInitMultiDefaults(bool resetMaster) {
            ++busIdx)
         mb.getBus(busIdx).resetToFlatDefaults();
     }
-    multiName = "Init: Tapedeck";
+    multiName = "Init: Grand 73";
     loadDefaultChateauPiano(*rack);
   }
   sendChangeMessage();

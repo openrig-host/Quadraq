@@ -25,6 +25,8 @@ const BadgeInfo &badgeFor(const QuadraSoundEntry &e) {
   static const BadgeInfo kEp{"quadra:sounds.badge.ep", "EP", 0xff7bc47f};
   static const BadgeInfo kFm{"quadra:sounds.badge.fm", "FM", 0xffc9b27b};
   static const BadgeInfo kVa{"quadra:sounds.badge.va", "VA", 0xffe08a8a};
+  static const BadgeInfo kGrand73{"quadra:sounds.badge.grand73", "G73",
+                                  0xffe5b858};
   if (e.isMulti)
     return kMulti;
   switch (e.engine) {
@@ -38,6 +40,8 @@ const BadgeInfo &badgeFor(const QuadraSoundEntry &e) {
     return kFm;
   case EngineType::VaSynth:
     return kVa;
+  case EngineType::Grand73:
+    return kGrand73;
   default:
     return kMulti;
   }
@@ -59,9 +63,11 @@ struct EnginePill {
   const char *en;
   int filter;
 };
-const EnginePill kEnginePills[7] = {
+constexpr int kNumEnginePills = 8;
+const EnginePill kEnginePills[kNumEnginePills] = {
     {"quadra:sounds.all", "All", -1},
     {"quadra:sounds.multis", "Multis", 0},
+    {"quadra:engine.grand73", "Grand 73", 6},
     {"quadra:engine.sampler", "Tapedeck", 1},
     {"quadra:engine.b3", "B3 Organ", 2},
     {"quadra:engine.ep", "E-Piano", 3},
@@ -183,6 +189,7 @@ juce::String resolveThumbIdForEntry(const QuadraSoundEntry &e) {
   case EngineType::VaSynth:
     return "fanfare_pad";
   case EngineType::SoundFont:
+  case EngineType::Grand73:
   default:
     return "arena_grand";
   }
@@ -422,7 +429,7 @@ QuadraMultiSoundsTab::QuadraMultiSoundsTab(QuadraPluginProcessor &p,
   addAndMakeVisible(previewLoadButton);
 
   // Engine filter chips.
-  for (int i = 0; i < 7; ++i) {
+  for (int i = 0; i < kNumEnginePills; ++i) {
     auto &b = enginePills[i];
     b.setButtonText(TR_ID(kEnginePills[i].key, kEnginePills[i].en));
     styleFilterChip(b);
@@ -512,9 +519,18 @@ QuadraMultiSoundsTab::QuadraMultiSoundsTab(QuadraPluginProcessor &p,
 
   reapplyFilters();
 
-  // If Slot 1 is Tapedeck with Chateau Grand loaded by default, surface it
+  // If Slot 1 starts on Grand 73 (or Tapedeck with Chateau Grand), surface it
   // in the slot pad and select it in the browser so the hero card matches.
-  if (proc.getSlotEngine(0) == EngineType::SoundFont) {
+  if (proc.getSlotEngine(0) == EngineType::Grand73) {
+    for (int i = 0; i < filtered.size(); ++i) {
+      const auto &e = entries[(size_t)filtered.getUnchecked(i)];
+      if (e.engine == EngineType::Grand73) {
+        slotLoadedNames[0] = e.name;
+        selectFilteredIndex(i);
+        break;
+      }
+    }
+  } else if (proc.getSlotEngine(0) == EngineType::SoundFont) {
     for (int i = 0; i < filtered.size(); ++i) {
       const auto &e = entries[(size_t)filtered.getUnchecked(i)];
       if (e.engine == EngineType::SoundFont &&
@@ -752,9 +768,9 @@ void QuadraMultiSoundsTab::resized() {
   constexpr int kChipGap = 4;
   const int halfW = (left.getWidth() - kChipGap) / 2;
 
-  for (int i = 0; i < 7; i += 2) {
+  for (int i = 0; i < kNumEnginePills; i += 2) {
     auto row = left.removeFromTop(kChipH);
-    if (i + 1 < 7) {
+    if (i + 1 < kNumEnginePills) {
       enginePills[i].setBounds(row.removeFromLeft(halfW));
       row.removeFromLeft(kChipGap);
       enginePills[i + 1].setBounds(row);
@@ -847,7 +863,7 @@ void QuadraMultiSoundsTab::setSearchText(const juce::String &text) {
 
 void QuadraMultiSoundsTab::setEngineFilter(int filter) {
   engineFilter = filter;
-  for (int i = 0; i < 7; ++i)
+  for (int i = 0; i < kNumEnginePills; ++i)
     enginePills[i].setToggleState(kEnginePills[i].filter == filter,
                                   juce::dontSendNotification);
   reapplyFilters();
@@ -925,7 +941,7 @@ void QuadraMultiSoundsTab::reapplyFilters() {
     filtered.add(i);
   }
 
-  for (int i = 0; i < 7; ++i)
+  for (int i = 0; i < kNumEnginePills; ++i)
     enginePills[i].setToggleState(kEnginePills[i].filter == engineFilter,
                                   juce::dontSendNotification);
   for (int i = 0; i < 10; ++i)
@@ -969,7 +985,7 @@ bool QuadraMultiSoundsTab::loadSelectedRow() {
 
 void QuadraMultiSoundsTab::refreshLabels() {
   editSlotButton.setButtonText(TR_ID("quadra:sounds.editSlot", "Edit Slot"));
-  for (int i = 0; i < 7; ++i)
+  for (int i = 0; i < kNumEnginePills; ++i)
     enginePills[i].setButtonText(TR_ID(kEnginePills[i].key, kEnginePills[i].en));
   for (int i = 0; i < 10; ++i) {
     if (i == 0)

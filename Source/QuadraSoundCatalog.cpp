@@ -27,6 +27,8 @@ juce::String normalizeCategory(EngineType engine, bool isMulti,
     return "Organs";
   if (engine == EngineType::EpPiano)
     return "Electric Piano";
+  if (engine == EngineType::Grand73)
+    return "Piano & Keys";
 
   const juce::String text = (nativeCategory + " " + name).toLowerCase();
   const auto has = [&text](const char *k) { return text.contains(k); };
@@ -116,6 +118,20 @@ QuadraSoundCatalog::buildCatalog(QuadraPluginProcessor &proc) {
       e.isUser = true;
       e.engine = EngineType::Empty;
       e.userFile = info.file;
+      out.push_back(std::move(e));
+    }
+  }
+
+  // 1b. Grand 73 Concert Piano (5 Studio C voicings).
+  {
+    const auto &presets = Grand73Processor::factoryPresets();
+    for (int i = 0; i < Grand73Processor::kNumFactoryPresets; ++i) {
+      QuadraSoundEntry e;
+      e.name = presets[static_cast<size_t>(i)].name;
+      e.category = "Piano & Keys";
+      e.provenance = "Studio C";
+      e.engine = EngineType::Grand73;
+      e.enginePresetIndex = i;
       out.push_back(std::move(e));
     }
   }
@@ -397,6 +413,28 @@ bool QuadraSoundCatalog::loadEntry(QuadraPluginProcessor &proc, int targetSlot,
         ok = true;
         break;
       }
+    break;
+  }
+
+  case EngineType::Grand73: {
+    auto &g73 = rack.getGrand73Engine(targetSlot);
+    g73.enabled.store(true, std::memory_order_release);
+    const auto &presets = Grand73Processor::factoryPresets();
+    int match = -1;
+    for (int i = 0; i < Grand73Processor::kNumFactoryPresets; ++i) {
+      if (juce::String(presets[static_cast<size_t>(i)].name)
+              .equalsIgnoreCase(entry.name)) {
+        match = i;
+        break;
+      }
+    }
+    if (match < 0 && entry.enginePresetIndex >= 0 &&
+        entry.enginePresetIndex < Grand73Processor::kNumFactoryPresets)
+      match = entry.enginePresetIndex;
+    if (match >= 0) {
+      g73.applyFactoryPreset(match);
+      ok = true;
+    }
     break;
   }
 
