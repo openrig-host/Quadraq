@@ -281,9 +281,8 @@ bool QuadraSoundCatalog::loadEntry(QuadraPluginProcessor &proc, int targetSlot,
   if (entry.engine == EngineType::Empty || entry.engine == EngineType::Count)
     return false;
 
-  // Switch the target slot to the entry's engine, then load the preset on
-  // that slot's live engine instance.
-  proc.setSlotEngine(targetSlot, entry.engine);
+  // Load the preset onto the target engine FIRST (avoiding half-loaded audio
+  // and skipping redundant disk refreshes), then switch the slot to the engine.
   auto &rack = proc.getRack();
   bool ok = false;
 
@@ -291,7 +290,8 @@ bool QuadraSoundCatalog::loadEntry(QuadraPluginProcessor &proc, int targetSlot,
   case EngineType::SoundFont: {
     auto &sf = rack.getSoundFontEngine(targetSlot);
     auto &store = Fanfare::UserSoundPatchStore::getInstance();
-    store.refresh(Fanfare::SoundLibraryStore::getInstance().libraryRoot());
+    if (store.patches().empty())
+      store.refresh(Fanfare::SoundLibraryStore::getInstance().libraryRoot());
     const auto patches = store.patches();
     const Fanfare::UserSoundPatch *found = nullptr;
     if (entry.enginePresetIndex >= 0 &&
@@ -310,15 +310,27 @@ bool QuadraSoundCatalog::loadEntry(QuadraPluginProcessor &proc, int targetSlot,
     if (!sf2.existsAsFile())
       break; // sound library pack not downloaded on this machine
     sf.enabled.store(true, std::memory_order_release);
-    sf.applyState(Fanfare::QuadraUserPatchIO::buildProcessorState(*found, sf2));
-    ok = true;
-    break;
+    const auto state = Fanfare::QuadraUserPatchIO::buildProcessorState(*found, sf2);
+    // Preload new SF2/SFZ banks on a background thread while the currently
+    // playing instrument stays clean and click-free; switch the slot engine
+    // atomically only once the bank is fully ready in memory.
+    const bool alreadyOnSf = (proc.getSlotEngine(targetSlot) == EngineType::SoundFont);
+    sf.applyStateSeamless(state, [&proc, targetSlot, alreadyOnSf](bool loadedOk) {
+      if (!loadedOk)
+        return;
+      if (!alreadyOnSf)
+        proc.setSlotEngine(targetSlot, EngineType::SoundFont);
+      else
+        proc.sendChangeMessage();
+    });
+    return true;
   }
 
   case EngineType::B3Organ: {
     auto &b3 = rack.getB3Engine(targetSlot);
     b3.enabled.store(true, std::memory_order_release);
-    b3.refreshPresetCatalog();
+    if (b3.getPresetCatalog().empty())
+      b3.refreshPresetCatalog();
     const auto &catalog = b3.getPresetCatalog();
     int match = -1;
     for (int i = 0; i < (int)catalog.size(); ++i)
@@ -343,7 +355,8 @@ bool QuadraSoundCatalog::loadEntry(QuadraPluginProcessor &proc, int targetSlot,
   case EngineType::EpPiano: {
     auto &ep = rack.getEpEngine(targetSlot);
     ep.enabled.store(true, std::memory_order_release);
-    ep.refreshPresetCatalog();
+    if (ep.getPresetCatalog().empty())
+      ep.refreshPresetCatalog();
     const auto &catalog = ep.getPresetCatalog();
     int match = -1;
     for (int i = 0; i < (int)catalog.size(); ++i)
@@ -368,7 +381,8 @@ bool QuadraSoundCatalog::loadEntry(QuadraPluginProcessor &proc, int targetSlot,
   case EngineType::FmSynth: {
     auto &fm = rack.getFmEngine(targetSlot);
     fm.enabled.store(true, std::memory_order_release);
-    fm.refreshPresetCatalog();
+    if (fm.getPresetCatalog().empty())
+      fm.refreshPresetCatalog();
     const auto &catalog = fm.getPresetCatalog();
     int match = -1;
     // Prefer an exact name + provenance match (DX7/DX100/TX81Z voices can
@@ -444,7 +458,7 @@ bool QuadraSoundCatalog::loadEntry(QuadraPluginProcessor &proc, int targetSlot,
   }
 
   if (ok)
-    proc.sendChangeMessage();
+    proc.setSlotEngine(targetSlot, entry.engine);
   return ok;
 }
 

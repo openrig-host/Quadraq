@@ -323,7 +323,16 @@ public:
   }
 
   void listBoxItemDoubleClicked(int row, const juce::MouseEvent &e) override {
-    listBoxItemClicked(row, e);
+    const int w =
+        e.eventComponent != nullptr ? e.eventComponent->getWidth() : 0;
+    const int col = (w > 0 && e.x >= w / 2) ? 1 : 0;
+    const int idx = row * kGridCols + col;
+    if (idx >= 0 && idx < tab.filtered.size()) {
+      // Single-click already loaded the sound; double-clicking opens the
+      // slot's faceplate instead of reloading the same sound twice.
+      if (tab.onEditSlot)
+        tab.onEditSlot(tab.targetSlot);
+    }
   }
 
 private:

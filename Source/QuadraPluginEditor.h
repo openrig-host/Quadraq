@@ -37,7 +37,10 @@ public:
   void setMultiWorkspaceActive(bool shouldBeActive);
   bool isMultiWorkspaceActive() const noexcept { return multiWorkspaceActive; }
   quadra::ui::QuadraMultiView *getMultiView() const noexcept {
-    return dynamic_cast<quadra::ui::QuadraMultiView *>(activeView.get());
+    return (multiWorkspaceActive && cachedMultiView != nullptr &&
+            cachedMultiView->isVisible())
+               ? cachedMultiView.get()
+               : nullptr;
   }
 
   // Rebuilds all translated UI after a live language switch. Invoked by the
@@ -71,6 +74,7 @@ private:
   bool multiWorkspaceActive = true;
 
   quadra::ui::QuadraSlotBar slotBar;
+  std::unique_ptr<quadra::ui::QuadraMultiView> cachedMultiView;
   std::unique_ptr<juce::Component> activeView;
   quadra::i18n::PluginFooterBar footerBar;
 

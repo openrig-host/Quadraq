@@ -35,7 +35,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout buildLayout() {
 
 bool loadDefaultChateauPiano(QuadraMultiRack &rack, int slotIndex = 0) {
   auto &store = Fanfare::UserSoundPatchStore::getInstance();
-  store.refresh(Fanfare::SoundLibraryStore::getInstance().libraryRoot());
+  if (store.patches().empty())
+    store.refresh(Fanfare::SoundLibraryStore::getInstance().libraryRoot());
   const auto patches = store.patches();
   const Fanfare::UserSoundPatch *found = nullptr;
   for (const auto &p : patches) {
@@ -59,7 +60,8 @@ bool loadDefaultChateauPiano(QuadraMultiRack &rack, int slotIndex = 0) {
     return false;
   auto &sf = rack.getSoundFontEngine(slotIndex);
   sf.enabled.store(true, std::memory_order_release);
-  sf.applyState(Fanfare::QuadraUserPatchIO::buildProcessorState(*found, sf2));
+  sf.applyStateSeamless(
+      Fanfare::QuadraUserPatchIO::buildProcessorState(*found, sf2));
   return true;
 }
 

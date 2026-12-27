@@ -422,6 +422,9 @@ void QuadraMultiRack::processSlotChunk(int slot, QuadraBusView buses[4],
   if (engine != lastRenderedEngine[idx]) {
     resetEngine(slot, lastRenderedEngine[idx]);
     clearHeldNotes(slot);
+    // Ramp gain cleanly from zero across the incoming block so engine
+    // transitions never produce an audible step-discontinuity click.
+    smoothedLevel[idx] = 0.0f;
     lastRenderedEngine[idx] = engine;
   }
 

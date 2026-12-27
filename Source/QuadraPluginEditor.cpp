@@ -78,6 +78,8 @@ void QuadraPluginEditor::resized() {
   slotBar.setBounds(
       area.removeFromTop(quadra::ui::QuadraSlotBar::kBarHeight));
   auto footer = area.removeFromBottom(kFooterHeightPx);
+  if (cachedMultiView != nullptr)
+    cachedMultiView->setBounds(area);
   if (activeView != nullptr)
     activeView->setBounds(area);
   footerBar.setBounds(footer);
@@ -96,6 +98,8 @@ juce::Rectangle<int> QuadraPluginEditor::regionBounds(
   case QuadraWalkthroughOverlay::TargetRegion::FooterBar:
     return footerBar.getBounds();
   case QuadraWalkthroughOverlay::TargetRegion::ActiveFaceplate:
+    if (multiWorkspaceActive && cachedMultiView != nullptr)
+      return cachedMultiView->getBounds();
     return activeView != nullptr ? activeView->getBounds()
                                  : getLocalBounds();
   }
@@ -177,26 +181,30 @@ void QuadraPluginEditor::setMultiWorkspaceActive(bool shouldBeActive) {
 
 void QuadraPluginEditor::syncMountedView() {
   if (multiWorkspaceActive) {
-    if (getMultiView() == nullptr)
+    if (cachedMultiView == nullptr) {
       rebuildMountedView();
-    else
+    } else {
+      if (activeView != nullptr)
+        activeView->setVisible(false);
+      cachedMultiView->setVisible(true);
       slotBar.refreshFromProcessor();
+      resized();
+    }
     return;
   }
 
-  // Leaving the MULTI workspace always remounts the slot faceplate, even
-  // when the slot state matches the stale pre-MULTI mounted values.
-  if (getMultiView() != nullptr) {
-    rebuildMountedView();
-    return;
-  }
+  if (cachedMultiView != nullptr)
+    cachedMultiView->setVisible(false);
 
   const int sel = proc.getSelectedSlot();
   const auto engine = proc.getSlotEngine(sel);
-  if (sel != mountedSlot || engine != mountedEngine)
+  if (activeView == nullptr || sel != mountedSlot || engine != mountedEngine) {
     rebuildMountedView();
-  else
+  } else {
+    activeView->setVisible(true);
     slotBar.refreshFromProcessor();
+    resized();
+  }
 }
 
 void QuadraPluginEditor::changeListenerCallback(
@@ -210,34 +218,54 @@ void QuadraPluginEditor::changeListenerCallback(
 
 void QuadraPluginEditor::refreshForLanguageChange() {
   slotBar.refreshLabels();
+  if (cachedMultiView != nullptr) {
+    removeChildComponent(cachedMultiView.get());
+    cachedMultiView.reset();
+  }
+  if (activeView != nullptr) {
+    removeChildComponent(activeView.get());
+    activeView.reset();
+  }
+  mountedSlot = -1;
+  mountedEngine = quadra::EngineType::Count;
   rebuildMountedView();
   resized();
   repaint();
 }
 
 void QuadraPluginEditor::rebuildMountedView() {
+  if (multiWorkspaceActive) {
+    if (activeView != nullptr)
+      activeView->setVisible(false);
+    if (cachedMultiView == nullptr) {
+      juce::Component::SafePointer<QuadraPluginEditor> safeEd(this);
+      cachedMultiView = std::make_unique<quadra::ui::QuadraMultiView>(
+          proc, [safeEd](int slot) {
+            // Defer view switch past the button callback cleanly.
+            juce::MessageManager::callAsync([safeEd, slot] {
+              if (safeEd == nullptr)
+                return;
+              safeEd->proc.setSelectedSlot(slot);
+              safeEd->setMultiWorkspaceActive(false);
+            });
+          });
+      addChildComponent(*cachedMultiView);
+    }
+    cachedMultiView->setVisible(true);
+    slotBar.refreshFromProcessor();
+    resized();
+    if (onboardingOverlay != nullptr)
+      onboardingOverlay->toFront(false);
+    if (walkthroughOverlay != nullptr)
+      walkthroughOverlay->toFront(false);
+    return;
+  }
+
+  if (cachedMultiView != nullptr)
+    cachedMultiView->setVisible(false);
   if (activeView != nullptr) {
     removeChildComponent(activeView.get());
     activeView.reset();
-  }
-
-  if (multiWorkspaceActive) {
-    juce::Component::SafePointer<QuadraPluginEditor> safeEd(this);
-    activeView = std::make_unique<quadra::ui::QuadraMultiView>(
-        proc, [safeEd](int slot) {
-          // Defer view teardown past the button callback so QuadraMultiView
-          // (and this lambda) are never destroyed while still on the stack.
-          juce::MessageManager::callAsync([safeEd, slot] {
-            if (safeEd == nullptr)
-              return;
-            safeEd->proc.setSelectedSlot(slot);
-            safeEd->setMultiWorkspaceActive(false);
-          });
-        });
-    addAndMakeVisible(*activeView);
-    slotBar.refreshFromProcessor();
-    resized();
-    return;
   }
 
   mountedSlot = proc.getSelectedSlot();
