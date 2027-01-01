@@ -1,4 +1,4 @@
-name: Build Quadraq (Windows & macOS AU/VST3/Standalone)
+name: Build Quadraq (Windows & macOS AU/VST3/CLAP/Standalone)
 
 on:
   push:
@@ -21,8 +21,23 @@ permissions:
   contents: write
 
 jobs:
+  prepare-release:
+    name: Prepare GitHub Release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Create release if requested and missing
+        if: github.ref_type == 'tag' || (github.event_name == 'workflow_dispatch' && github.event.inputs.release_tag != '')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || github.event.inputs.release_tag }}
+        run: |
+          if ! gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$RELEASE_TAG" --title "$RELEASE_TAG" --generate-notes --repo "$GITHUB_REPOSITORY"
+          fi
+
   build-windows:
-    name: "Windows (x64 VST3 + Standalone with ASIO)"
+    name: "Windows (x64 VST3 + CLAP + Standalone with ASIO)"
+    needs: prepare-release
     runs-on: windows-latest
     timeout-minutes: 60
     steps:
@@ -68,7 +83,7 @@ jobs:
             -DJUCE_ROOT=C:/JUCE `
             -DFANFARE_SOURCE_DIR="${{ github.workspace }}/fanfare/Source"
 
-      - name: Build Quadraq (VST3, Standalone, Tests)
+      - name: Build Quadraq (VST3, CLAP, Standalone, Tests)
         shell: pwsh
         run: |
           cmake --build build-win --config Release --parallel
@@ -83,6 +98,7 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force -Path dist-win | Out-Null
           Copy-Item -Recurse -Force build-win/FanfareQuadra_artefacts/Release/VST3/Quadraq.vst3 dist-win/
+          Copy-Item -Recurse -Force build-win/FanfareQuadra_artefacts/Release/CLAP/Quadraq.clap dist-win/
           Copy-Item -Force build-win/FanfareQuadra_artefacts/Release/Standalone/Quadraq.exe dist-win/
           $tag = if ("${{ github.ref_type }}" -eq "tag") { "${{ github.ref_name }}" } elseif ("${{ github.event.inputs.release_tag }}") { "${{ github.event.inputs.release_tag }}" } else { "dev" }
           $zipName = "Quadraq-$tag-Windows-x64.zip"
@@ -106,19 +122,13 @@ jobs:
         run: |
           $tag = "${{ steps.win_meta.outputs.tag }}"
           $zip = "${{ steps.win_meta.outputs.win_zip }}"
-          gh release view $tag --repo "${{ github.repository }}" *> $null
-          if ($LASTEXITCODE -eq 0) {
-            gh release upload $tag $zip --repo "${{ github.repository }}" --clobber
-          }
+          gh release upload "$tag" "$zip" --repo "${{ github.repository }}" --clobber
 
   build-macos:
-    name: "macOS (${{ matrix.arch }} AU + VST3 + Standalone)"
+    name: "macOS Universal (arm64 + x86_64 AU + VST3 + CLAP + Standalone)"
+    needs: prepare-release
     runs-on: macos-15
     timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix:
-        arch: [arm64, x86_64]
     steps:
       - name: Checkout Quadra
         uses: actions/checkout@v4
@@ -135,13 +145,13 @@ jobs:
       - name: Install Ninja & ccache
         run: brew install ninja ccache
 
-      - name: Cache ccache (${{ matrix.arch }})
+      - name: Cache ccache (universal)
         uses: actions/cache@v4
         with:
           path: ~/Library/Caches/ccache
-          key: ccache-quadra-macos-${{ matrix.arch }}-${{ github.sha }}
+          key: ccache-quadra-macos-universal-${{ github.sha }}
           restore-keys: |
-            ccache-quadra-macos-${{ matrix.arch }}-
+            ccache-quadra-macos-universal-
 
       - name: Cache JUCE 8.0.12
         id: cache-juce
@@ -155,75 +165,37 @@ jobs:
         run: |
           git clone --depth 1 --branch 8.0.12 https://github.com/juce-framework/JUCE.git ~/JUCE
 
-      - name: Configure CMake (${{ matrix.arch }})
+      - name: Configure CMake (universal)
         run: |
           cmake -S quadra -B build-mac -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
             -DJUCE_ROOT="$HOME/JUCE" \
             -DFANFARE_SOURCE_DIR="${{ github.workspace }}/fanfare/Source" \
-            -DCMAKE_OSX_ARCHITECTURES="${{ matrix.arch }}" \
+            -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache \
             -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
 
-      - name: Build Quadra (AU, VST3, Standalone, Tests)
+      - name: Build Quadra (AU, VST3, CLAP, Standalone, Tests)
         run: |
           ccache --zero-stats
           cmake --build build-mac --parallel 2
           ccache --show-stats
 
       - name: Run CTest (arm64)
-        if: matrix.arch == 'arm64'
         run: |
           ctest --test-dir build-mac --output-on-failure
 
-      - name: Archive macOS Bundles (${{ matrix.arch }})
+      - name: Stage and verify universal macOS bundles
         run: |
           mkdir -p dist-mac
           cp -R build-mac/FanfareQuadra_artefacts/Release/AU/Quadraq.component dist-mac/
           cp -R build-mac/FanfareQuadra_artefacts/Release/VST3/Quadraq.vst3 dist-mac/
+          cp -R build-mac/FanfareQuadra_artefacts/Release/CLAP/Quadraq.clap dist-mac/
           cp -R build-mac/FanfareQuadra_artefacts/Release/Standalone/Quadraq.app dist-mac/
-          tar -czf "Quadraq-macOS-${{ matrix.arch }}.tar.gz" -C dist-mac .
-
-      - name: Upload macOS ${{ matrix.arch }} Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: Quadraq-macOS-${{ matrix.arch }}
-          path: Quadraq-macOS-${{ matrix.arch }}.tar.gz
-          if-no-files-found: error
-
-  package-macos-universal:
-    name: "macOS (Merge Universal AU+VST3, Sign & Notarize)"
-    needs: build-macos
-    runs-on: macos-15
-    timeout-minutes: 30
-    steps:
-      - name: Download arm64 bundles
-        uses: actions/download-artifact@v4
-        with:
-          name: Quadraq-macOS-arm64
-          path: pkg/downloads
-
-      - name: Download x86_64 bundles
-        uses: actions/download-artifact@v4
-        with:
-          name: Quadraq-macOS-x86_64
-          path: pkg/downloads
-
-      - name: Merge Universal AU & VST3 with lipo
-        run: |
-          mkdir -p pkg/arm64 pkg/x86_64 pkg/universal
-          tar -xzf pkg/downloads/Quadraq-macOS-arm64.tar.gz -C pkg/arm64
-          tar -xzf pkg/downloads/Quadraq-macOS-x86_64.tar.gz -C pkg/x86_64
-
-          for bundle in Quadraq.component Quadraq.vst3; do
-            ditto "pkg/arm64/${bundle}" "pkg/universal/${bundle}"
-            lipo -create \
-              -output "pkg/universal/${bundle}/Contents/MacOS/Quadraq" \
-              "pkg/arm64/${bundle}/Contents/MacOS/Quadraq" \
-              "pkg/x86_64/${bundle}/Contents/MacOS/Quadraq"
-            lipo -info "pkg/universal/${bundle}/Contents/MacOS/Quadraq"
-            lipo -archs "pkg/universal/${bundle}/Contents/MacOS/Quadraq" | grep -qw arm64
-            lipo -archs "pkg/universal/${bundle}/Contents/MacOS/Quadraq" | grep -qw x86_64
+          for bundle in Quadraq.component Quadraq.vst3 Quadraq.clap; do
+            lipo -archs "dist-mac/${bundle}/Contents/MacOS/Quadraq"
+            lipo -archs "dist-mac/${bundle}/Contents/MacOS/Quadraq" | grep -qw arm64
+            lipo -archs "dist-mac/${bundle}/Contents/MacOS/Quadraq" | grep -qw x86_64
           done
 
       - name: Resolve version label & signing eligibility
@@ -242,7 +214,7 @@ jobs:
             TAG="${{ github.event.inputs.release_tag }}"
           fi
           LABEL="${TAG:-dev}"
-          OUT_ZIP="Quadraq-${LABEL}-macOS-Universal-AU-VST3.zip"
+          OUT_ZIP="Quadraq-${LABEL}-macOS-Universal-AU-VST3-CLAP.zip"
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
           echo "out_zip=${OUT_ZIP}" >> "$GITHUB_OUTPUT"
 
@@ -273,7 +245,7 @@ jobs:
           rm -f "$CERT_PATH"
           echo "KEYCHAIN_PATH=$KEYCHAIN_PATH" >> "$GITHUB_ENV"
 
-      - name: Sign, notarize & staple AU + VST3
+      - name: Sign, notarize & staple AU + VST3 + CLAP
         if: steps.meta.outputs.should_sign == 'true'
         env:
           APPLE_ID: ${{ secrets.APPLE_ID }}
@@ -285,36 +257,36 @@ jobs:
             echo "ERROR: Developer ID Application identity not found in keychain"
             exit 1
           fi
-          for bundle in Quadraq.component Quadraq.vst3; do
-            codesign --force --deep --options runtime --timestamp --sign "$SIGN_ID" "pkg/universal/${bundle}"
-            codesign --verify --deep --strict --verbose=2 "pkg/universal/${bundle}"
+          for bundle in Quadraq.component Quadraq.vst3 Quadraq.clap; do
+            codesign --force --deep --options runtime --timestamp --sign "$SIGN_ID" "dist-mac/${bundle}"
+            codesign --verify --deep --strict --verbose=2 "dist-mac/${bundle}"
           done
-          ditto -c -k --sequesterRsrc pkg/universal notarize-submit.zip
+          ditto -c -k --sequesterRsrc dist-mac notarize-submit.zip
           xcrun notarytool submit notarize-submit.zip \
             --apple-id "$APPLE_ID" \
             --team-id "$APPLE_TEAM_ID" \
             --password "$APPLE_APP_PASSWORD" \
             --wait
           rm -f notarize-submit.zip
-          for bundle in Quadraq.component Quadraq.vst3; do
-            xcrun stapler staple "pkg/universal/${bundle}"
+          for bundle in Quadraq.component Quadraq.vst3 Quadraq.clap; do
+            xcrun stapler staple "dist-mac/${bundle}"
           done
-          ditto -c -k --sequesterRsrc pkg/universal "${{ steps.meta.outputs.out_zip }}"
+          ditto -c -k --sequesterRsrc dist-mac "${{ steps.meta.outputs.out_zip }}"
 
       - name: Clean up temporary signing keychain
         if: always() && env.KEYCHAIN_PATH != ''
         run: |
           security delete-keychain "$KEYCHAIN_PATH" || true
 
-      - name: Package unsigned Universal AU+VST3 zip (PR / non-release)
+      - name: Package unsigned universal zip (PR / non-release)
         if: steps.meta.outputs.should_sign != 'true'
         run: |
-          ditto -c -k --sequesterRsrc pkg/universal "${{ steps.meta.outputs.out_zip }}"
+          ditto -c -k --sequesterRsrc dist-mac "${{ steps.meta.outputs.out_zip }}"
 
       - name: Upload macOS Universal Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Quadraq-macOS-Universal-AU-VST3
+          name: Quadraq-macOS-Universal-AU-VST3-CLAP
           path: ${{ steps.meta.outputs.out_zip }}
           if-no-files-found: error
 
@@ -325,8 +297,4 @@ jobs:
         run: |
           TAG="${{ steps.meta.outputs.tag }}"
           ZIP="${{ steps.meta.outputs.out_zip }}"
-          if gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$ZIP" --repo "${{ github.repository }}" --clobber
-          else
-            echo "Release $TAG does not exist yet; signed zip is saved in the workflow artifact."
-          fi
+          gh release upload "$TAG" "$ZIP" --repo "${{ github.repository }}" --clobber
