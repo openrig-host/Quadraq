@@ -314,12 +314,13 @@ function(quadra_configure_target tgt)
     )
     if(UNIX AND NOT APPLE)
         find_package(Threads REQUIRED)
+        find_package(CURL REQUIRED)
         target_compile_definitions(${tgt} PRIVATE
             JUCE_ALSA=1
             JUCE_JACK=1
             JUCE_USE_CURL=1
         )
-        target_link_libraries(${tgt} PRIVATE Threads::Threads ${CMAKE_DL_LIBS})
+        target_link_libraries(${tgt} PRIVATE Threads::Threads CURL::libcurl ${CMAKE_DL_LIBS})
     else()
         target_compile_definitions(${tgt} PRIVATE JUCE_USE_CURL=0)
     endif()
