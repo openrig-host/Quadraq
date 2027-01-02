@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title data-i18n="meta.title">Quadraq - Workstation nhạc cụ multi 4 slot miễn phí (VST3 / AU / Độc lập)</title>
-<meta name="description" content="Quadraq của Fanfare là workstation nhạc cụ multi 4 slot miễn phí, không DRM, GPL v3 cho Windows và macOS: xếp lớp hoặc split bất kỳ tổ hợp nào của năm nhạc cụ boutique (Tapedeck SF2/SFZ, organ B3, electric piano, FM 6-op, virtual analog) với 3 rack Aux FX modular, Master EQ 10 băng + RTA, multi-out Out A-D, 24 ngôn ngữ giao diện và Thư viện âm thanh ~2 GB miễn phí." data-i18n-content="meta.desc">
+<title data-i18n="meta.title">Quadraq - Workstation nhạc cụ multi 4 slot miễn phí (VST3 / CLAP / AU / Độc lập)</title>
+<meta name="description" content="Quadraq của Fanfare là workstation nhạc cụ multi 4 slot miễn phí, không DRM, GPL v3 cho Windows và macOS: xếp lớp hoặc split bất kỳ tổ hợp nào của năm nhạc cụ boutique (Tapedeck SF2/SFZ, organ B3, electric piano, FM 6-op, virtual analog) với 3 rack Aux FX modular, Master EQ 10 băng + RTA, multi-out Out A-D, 24 ngôn ngữ giao diện và Thư viện âm thanh ~2.3 GB miễn phí." data-i18n-content="meta.desc">
 <meta name="robots" content="index, follow">
 <!--ALT-START-->
 <link rel="canonical" href="https://openrig-host.github.io/Quadraq/index-vi.html">
@@ -100,7 +100,7 @@
         <a class="btn primary" href="https://github.com/openrig-host/Quadraq/releases" data-i18n="hero.ctaDownload">Tải Quadraq</a>
         <a class="btn" href="manual.html" data-i18n="hero.ctaManual">Đọc hướng dẫn</a>
       </div>
-      <p class="formats" data-i18n="hero.formats">VST3 · AU (macOS) · Độc lập với ASIO / WASAPI / CoreAudio</p>
+      <p class="formats" data-i18n="hero.formats">VST3 · CLAP · AU (macOS Universal) · Độc lập với ASIO / WASAPI / CoreAudio</p>
       <p class="paramnote" data-i18n="hero.paramNote">4 slot chạy đồng thời · 3 rack Aux FX modular · multi-out Out A-D · Master EQ 10 băng + RTA</p>
     </div>
     <figure class="hero-visual">
@@ -151,19 +151,34 @@
 
   <div class="panel" data-panel="grand73">
     <div class="inst-grid">
-      <figure>
-        <img src="assets/img/grand_73_piano.jpg" alt="Grand 73 concert piano in Fanfare Studio C with Tone EQ, Room Spaces and Velocity Curve" data-i18n-alt="inst.g73.alt" loading="lazy">
-        <figcaption data-i18n="cap.g73">Grand 73 - Fanfare Studio C</figcaption>
-      </figure>
+      <div class="piano-gallery">
+        <figure>
+          <a href="assets/img/grand_73_piano.jpg"><img src="assets/img/grand_73_piano.jpg" alt="Grand 73 with Chateau Grand selected, showing Tone EQ, Room Spaces and Velocity Curve" data-i18n-alt="inst.g73.alt" loading="lazy"></a>
+          <figcaption data-i18n="cap.g73">Grand 73 - Chateau Grand</figcaption>
+        </figure>
+        <figure>
+          <a href="assets/img/grand_73_yamaha_church.jpg"><img src="assets/img/grand_73_yamaha_church.jpg" alt="Grand 73 with Yamaha Church Grand by Peter / PKCubed selected" data-i18n-alt="inst.g73.yamaha.alt" loading="lazy"></a>
+          <figcaption data-i18n="inst.g73.yamaha.cap">Yamaha Church Grand - samples by Peter / PKCubed</figcaption>
+        </figure>
+        <figure>
+          <a href="assets/img/grand_73_family_upright.jpg"><img src="assets/img/grand_73_family_upright.jpg" alt="Grand 73 with Family Upright by Peter / PKCubed selected" data-i18n-alt="inst.g73.upright.alt" loading="lazy"></a>
+          <figcaption data-i18n="inst.g73.upright.cap">Family Upright - samples by Peter / PKCubed</figcaption>
+        </figure>
+        <figure>
+          <a href="assets/img/grand_73_family_upright_felt.jpg"><img src="assets/img/grand_73_family_upright_felt.jpg" alt="Grand 73 Family Upright with the Intimate Felt Stage preset" data-i18n-alt="inst.g73.felt.alt" loading="lazy"></a>
+          <figcaption data-i18n="inst.g73.felt.cap">Family Upright - Intimate Felt Stage preset</figcaption>
+        </figure>
+      </div>
       <div>
-        <p class="tagline" data-i18n="inst.g73.tagline">Dedicated concert grand piano with Tone EQ, Room Spaces &amp; Expression</p>
-        <p class="desc" data-i18n="inst.g73.desc">One focused concert grand piano with zero sample-browser clutter - shaped entirely through a 5-band analog Tone EQ, four Room Spaces with Close/Room mic perspective, and a draggable velocity curve with half-pedal sustain.</p>
+        <p class="tagline" data-i18n="inst.g73.tagline">Four acoustic piano bodies with Tone EQ, Room Spaces &amp; Expression</p>
+        <p class="desc" data-i18n="inst.g73.desc">Four focused acoustic piano bodies - Chateau Grand, Yamaha Church Grand, Family Upright and Family Upright (Felt) - shaped through a 5-band analog Tone EQ, four Room Spaces with Close/Room mic perspective, and a draggable velocity curve with half-pedal sustain.</p>
         <ul class="feats">
           <li data-i18n="inst.g73.f1">5-band Tone EQ with live RTA backdrop and switchable Analog transformer warmth</li>
           <li data-i18n="inst.g73.f2">Room Spaces (Hall, Stage, Studio, Chamber) with pre-delay, damping and Close / Room mic toggle</li>
           <li data-i18n="inst.g73.f3">Draggable velocity curve (Soft / Linear / Hard) plus CC64 Half-Pedal, CC11 Expression and CC67 Soft Pedal</li>
-          <li data-i18n="inst.g73.f4">5 instant Studio C voicings plus a 73-key weighted ivory/ebony keyboard</li>
+          <li data-i18n="inst.g73.f4">Five instant studio voicings plus a 73-key weighted ivory/ebony keyboard</li>
         </ul>
+        <p class="dim" data-i18n="inst.g73.attribution">Yamaha Church Grand, Family Upright and Family Upright (Felt) samples by Peter / PKCubed, CC BY 4.0; engine code MIT, used with permission.</p>
         <p class="dim" data-i18n="inst.listen">Nghe thử:</p>
         <div class="track">
           <button class="play" type="button" aria-label="Phát demo audio" data-i18n-aria="ui.playAria"></button>
@@ -324,17 +339,21 @@
 </section>
 
 <section id="library">
-  <h2><span class="anch">04</span><span data-i18n="lib.title">Thư viện âm thanh ~2 GB miễn phí - tải một lần duy nhất</span></h2>
+  <h2><span class="anch">04</span><span data-i18n="lib.title">Thư viện âm thanh ~2.3 GB miễn phí - tải một lần duy nhất</span></h2>
   <div class="callout">
     <p data-i18n="lib.p1">Engine Tapedeck đi kèm trình duyệt tích hợp cho thư viện sample miễn phí, an toàn thương mại. Làm quen lần chạy đầu cung cấp hai gói khởi đầu, tải ngầm với tiến độ trực tiếp, xác minh SHA-256, tiếp tục và hủy:</p>
     <div class="pack">
       <div class="pname">Fanfare Core v1.0</div>
-      <div class="pdesc" data-i18n="lib.pack1desc">Fanfare Core v1.0 (~922 MB) - piano Chateau Grand, Salamander C5 6 lớp, stage key, organ, bank GM và trống.</div>
+      <div class="pdesc" data-i18n="lib.pack1desc">Fanfare Core v1.0 - piano Chateau Grand, Salamander C5 6 lớp, stage key, organ, bank GM và trống.</div>
     </div>
     <div class="pack">
-      <div class="pname">Fanfare Orchestra &amp; Guitars v1.0</div>
-      <div class="pdesc" data-i18n="lib.pack2desc">Fanfare Orchestra &amp; Guitars v1.0 (~1.05 GB, CC0) - section dàn nhạc VSCO 2 CE, ensemble và guitar Amped Strat.</div>
+      <div class="pname">Fanfare Orchestra, Guitars &amp; PKCubed Pianos v1.1</div>
+      <div class="pdesc" data-i18n="lib.pack2desc">Fanfare Orchestra, Guitars &amp; PKCubed Pianos v1.1 - VSCO 2 CE orchestral sections, ensembles and Amped Strat guitars, plus Peter / PKCubed's Yamaha Church Grand, Family Upright and Family Upright (Felt) pianos.</div>
     </div>
+    <figure class="library-shot">
+      <a href="assets/img/quadra_downloads_v2.jpg"><img src="assets/img/quadra_downloads_v2.jpg" alt="Download Sounds catalog with Fanfare Core, Fanfare Orchestra, Guitars &amp; PKCubed Pianos v1.1 and PKCubed piano banks" data-i18n-alt="lib.shot.alt" loading="lazy"></a>
+      <figcaption data-i18n="lib.shot.cap">Download Sounds - balanced starter packs and PKCubed pianos with top-right Download buttons</figcaption>
+    </figure>
     <p data-i18n="lib.shared">Bộ nhớ dùng chung với Fanfare Live (%APPDATA%\Fanfare trên Windows, ~/Library/Application Support/Fanfare trên macOS), nên nếu bạn đã dùng stage host thì không bao giờ phải tải thư viện hai lần.</p>
     <p data-i18n="lib.note">B3 Organ, Electric Piano, Poloshirt FM và Hairspray VA phát tiếng ngay - không cần tải gì. Mang file .sf2 / .sfz của bạn vào bất cứ lúc nào bằng kéo thả.</p>
   </div>
@@ -342,13 +361,13 @@
 
 <section id="downloads">
   <h2><span class="anch">05</span><span data-i18n="dl.title">Tải Quadraq</span></h2>
-  <p class="lede" data-i18n="dl.body">Quadraq là phần mềm mã nguồn mở miễn phí (GNU GPL v3). Lấy bản build mới nhất từ GitHub Releases, hoặc clone repo để tự build - plugin biên dịch trực tiếp source engine Fanfare trực tiếp.</p>
+  <p class="lede" data-i18n="dl.body">Quadraq là phần mềm mã nguồn mở miễn phí (GNU GPL v3). Lấy bản build mới nhất từ GitHub Releases, hoặc clone repo để tự build - plugin biên dịch trực tiếp source engine Fanfare trực tiếp. Guided Windows Setup .exe and macOS Universal .pkg installers are included, alongside portable .zip archives.</p>
   <div class="cta-row">
     <a class="btn primary" href="https://github.com/openrig-host/Quadraq/releases" data-i18n="dl.releases">Releases &amp; bộ cài</a>
     <a class="btn" href="https://github.com/openrig-host/Quadraq" data-i18n="dl.repo">Repository GitHub</a>
     <a class="btn" href="https://www.gnu.org/licenses/gpl-3.0.html" data-i18n="dl.license">Giấy phép GPL v3</a>
   </div>
-  <p class="formats" data-i18n="dl.platforms">Windows: Quadraq.vst3 + Quadraq.exe (ASIO) · macOS: Quadraq.component (AU) + Quadraq.vst3 + Quadraq.app</p>
+  <p class="formats" data-i18n="dl.platforms">VST3 · CLAP · AU (macOS Universal) · Standalone · Windows Setup .exe · macOS Universal .pkg · portable .zip</p>
 </section>
 
 </div>

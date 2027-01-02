@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title data-i18n="meta.mtitle">Quadraq kézikönyv - 4 slotos multi munkaállomás, Aux FX rackek, Master EQ és az öt motor</title>
-<meta name="description" content="A hivatalos Quadraq kézikönyv: telepítés (VST3 / AU / Standalone), 4 slotos Multi munkaállomás (MIXER, FX, STACK), 3 moduláris Aux FX rack, FFT RTA-val ellátott 10 sávos Master Graphic EQ, Out A-D multi-out, a megosztott Sound Library, valamint egy fejezet mind az öt motorhoz." data-i18n-content="meta.mdesc">
+<meta name="description" content="A hivatalos Quadraq kézikönyv: telepítés (VST3 / CLAP / AU / Standalone), 4 slotos Multi munkaállomás (MIXER, FX, STACK), 3 moduláris Aux FX rack, FFT RTA-val ellátott 10 sávos Master Graphic EQ, Out A-D multi-out, a megosztott Sound Library, valamint egy fejezet mind az öt motorhoz." data-i18n-content="meta.mdesc">
 <meta name="robots" content="index, follow">
 <!--ALT-START-->
 <link rel="canonical" href="https://openrig-host.github.io/Quadraq/manual-hu.html">
@@ -93,7 +93,7 @@
     <li><a href="#ch7" data-i18n="m.ch7.title">7. Electric Piano</a></li>
     <li><a href="#ch8" data-i18n="m.ch8.title">8. Poloshirt FM szintetizátor</a></li>
     <li><a href="#ch9" data-i18n="m.ch9.title">9. Hairspray VA szintetizátor</a></li>
-    <li><a href="#ch10" data-i18n="m.ch10.title">10. Grand 73 Concert Piano</a></li>
+    <li><a href="#ch10" data-i18n="m.ch10.title">10. Grand 73 Acoustic Pianos</a></li>
   </ol>
 </nav>
 
@@ -101,7 +101,7 @@
 
 <section id="ch1">
   <h2><span class="anch">01</span><span data-i18n="m.ch1.title">1. Telepítés</span></h2>
-  <p data-i18n="ch1.intro">A Quadraq három formátumban érkezik. DAW-n belül használd azt a plugin formátumot, amit a hosztod támogat; önállóan a standalone alkalmazást használd.</p>
+  <p data-i18n="ch1.intro">Quadraq ships as VST3, CLAP, AU (macOS Universal) and Standalone. Guided Windows Setup .exe and macOS Universal .pkg installers are available, plus portable .zip archives. Inside a DAW, use the plugin format your host supports; on its own, use the standalone app.</p>
   <h3 data-i18n="ch1.win">Windows</h3>
   <ul>
     <li data-i18n="ch1.win.vst3">VST3: másold a Quadraq.vst3-at a VST3 mappádba (általában C:\Program Files\Common Files\VST3), és szkenneld újra a pluginokat a DAW-dban.</li>
@@ -124,12 +124,12 @@
   <h3 data-i18n="ch2.step2.t">2. lépés - Audio &amp; MIDI</h3>
   <p data-i18n="ch2.step2.b">A standalone alkalmazásban válaszd ki az audio kimeneti eszközt, a mintavételi frekvenciát, a pufferméretet és a MIDI bemenetet. DAW-n belül ez a lépés elmagyarázza, hogy helyette a hoszt sáv kezeli az útválasztást, a mintavételi frekvenciát és a MIDI-t.</p>
   <h3 data-i18n="ch2.step3.t">3. lépés - Ingyenes Sound Library</h3>
-  <p data-i18n="ch2.step3.b">Válassz egy mappát a Sound Library-nek, és sorold be a két ingyenes, kereskedelmileg biztonságos starter csomagot (összesen kb. 2 GB). A letöltések a háttérben futnak élő folyamatjelzővel, miközben játszol; az SHA-256 ellenőrzés, a folytatás és a megszakítás beépített.</p>
+  <p data-i18n="ch2.step3.b">Válassz egy mappát a Sound Library-nek, és sorold be a két ingyenes, kereskedelmileg biztonságos starter csomagot (összesen kb. 2.3 GB). A letöltések a háttérben futnak élő folyamatjelzővel, miközben játszol; az SHA-256 ellenőrzés, a folytatás és a megszakítás beépített.</p>
   <figure>
-    <img src="assets/img/quadra_downloads_v2.jpg" alt="Sound Library letöltéskezelő élő folyamatjelzővel" data-i18n-alt="ch2.dl.alt" loading="lazy">
-    <figcaption data-i18n="ch2.dl.cap">A Sound Library letöltések a háttérben futnak élő folyamatjelzővel.</figcaption>
+    <img src="assets/img/quadra_downloads_v2.jpg" alt="Download Sounds catalog with starter packs and PKCubed piano banks" data-i18n-alt="ch2.dl.alt" loading="lazy">
+    <figcaption data-i18n="ch2.dl.cap">Download Sounds: Fanfare Core v1.0 and Fanfare Orchestra, Guitars &amp; PKCubed Pianos v1.1, with top-right Download buttons.</figcaption>
   </figure>
-  <p data-i18n="ch2.packs">A csomagok: Fanfare Core v1.0 (~922 MB) és Fanfare Orchestra &amp; Guitars v1.0 (~1.05 GB, CC0). A B3 Organ, Electric Piano, Poloshirt FM és Hairspray VA azonnal működik letöltés nélkül.</p>
+  <p data-i18n="ch2.packs">The packs are Fanfare Core v1.0 and Fanfare Orchestra, Guitars &amp; PKCubed Pianos v1.1 (about 2.3 GB total). The v1.1 pack adds Peter / PKCubed's Yamaha Church Grand, Family Upright and Family Upright (Felt) pianos. B3 Organ, Electric Piano, Poloshirt FM and Hairspray VA work immediately without any download.</p>
   <p class="dim" data-i18n="ch2.reopen">Hamarabb végeztél a beállítással? Nyisd újra a varázslót bármikor a lábléc Setup gombjával - a választásaid megjegyzésre kerülnek.</p>
   <h3 data-i18n="ch2.tour.t">7 állomásos vezetett túra</h3>
   <p data-i18n="ch2.tour.b">Az onboarding végén (vagy bármikor a lábléc Tour gombjával) egy interaktív spotlight túra bemutatja a plugint. Használd a nyílbillentyűket vagy a Vissza / Tovább gombokat; az Esc bezárja.</p>
@@ -216,7 +216,7 @@
     <img src="assets/img/fanfare_sounds_v2.jpg" alt="Sound Library böngésző telepített csomagokkal" data-i18n-alt="ch4.lib.alt" loading="lazy">
     <figcaption data-i18n="ch4.lib.cap">A megosztott Sound Library böngésző.</figcaption>
   </figure>
-  <p data-i18n="ch4.p1">Mivel a tárhely megosztott, a Quadraq Fanfare Live mellé telepítése sosem indít el egy második ~2 GB-os letöltést: a csomagok, az onboarding állapot és a soundLibraryRoot mappa választása mindkét alkalmazásban megjegyzésre kerül.</p>
+  <p data-i18n="ch4.p1">Mivel a tárhely megosztott, a Quadraq Fanfare Live mellé telepítése sosem indít el egy második ~2.3 GB-os letöltést: a csomagok, az onboarding állapot és a soundLibraryRoot mappa választása mindkét alkalmazásban megjegyzésre kerül.</p>
   <p data-i18n="ch4.p2">A Tapedeck belsejében lévő könyvtár-böngésző ugyanazt a katalógust és telepített csomagokat olvassa, mint a stage hoszt, beleértve a felhasználói patcheket és az opcionális vintage Roland S-Series lemez-böngészőt.</p>
   <p data-i18n="ch4.p3">A felület nyelve, a téma és a UI beállítások is megosztottak (ui_settings.json), és a 23 felületnyelv-katalógus az első szerkesztő-megnyitáskor a megosztott i18n mappába kerül.</p>
   <p><a href="https://openrig-host.github.io/fanfare/" data-i18n="ch4.live">Új vagy az ökoszisztémában? A Fanfare Live az ingyenes stage hoszt, amiből ezek a hangszerek származnak.</a></p>
@@ -311,11 +311,11 @@
 </section>
 
 <section id="ch10">
-  <h2><span class="anch">10</span><span data-i18n="m.ch10.title">10. Grand 73 Concert Piano</span></h2>
-  <p data-i18n="ch10.intro">Grand 73 is a dedicated concert grand piano studio instrument locked to one finely tuned grand piano sound, with every control focused on shaping tone, space and playability.</p>
+  <h2><span class="anch">10</span><span data-i18n="m.ch10.title">10. Grand 73 Acoustic Pianos</span></h2>
+  <p data-i18n="ch10.intro">Grand 73 is a dedicated acoustic piano studio instrument with four bodies: Chateau Grand, Yamaha Church Grand, Family Upright and Family Upright (Felt). Samples for the three PKCubed bodies are by Peter / PKCubed (CC BY 4.0); engine code is MIT, used with permission. Every control focuses on shaping tone, space and playability.</p>
   <figure>
-    <img src="assets/img/grand_73_piano.jpg" alt="Grand 73 concert piano in Fanfare Studio C" data-i18n-alt="ch10.alt" loading="lazy">
-    <figcaption data-i18n="ch10.cap">Grand 73: 5-band Tone EQ, Room Spaces, Velocity Curve and 73-key weighted keyboard.</figcaption>
+    <img src="assets/img/grand_73_piano.jpg" alt="Grand 73 with Chateau Grand selected" data-i18n-alt="ch10.alt" loading="lazy">
+    <figcaption data-i18n="ch10.cap">Grand 73: four acoustic piano bodies with Tone EQ, Room Spaces, Velocity Curve and a 73-key weighted keyboard.</figcaption>
   </figure>
   <ul>
     <li data-i18n="ch10.b1">Tone EQ: 5-band studio equalizer (Low, Low-Mid, High-Mid, High, Air) with a live RTA spectrum display, curve nodes and switchable Analog transformer warmth.</li>

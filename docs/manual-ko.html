@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title data-i18n="meta.mtitle">Quadraq 매뉴얼 - 4슬롯 멀티 워크스테이션, Aux FX 랙, Master EQ 및 다섯 가지 엔진</title>
-<meta name="description" content="Quadraq 공식 매뉴얼: 설치(VST3 / AU / 스탠드얼론), 4슬롯 멀티 워크스테이션(MIXER, FX, STACK), 모듈러 Aux FX 랙 3개, FFT RTA가 있는 10밴드 Master Graphic EQ, Out A-D 멀티아웃, 공유 사운드 라이브러리, 그리고 다섯 엔진 각각을 위한 챕터." data-i18n-content="meta.mdesc">
+<meta name="description" content="Quadraq 공식 매뉴얼: 설치(VST3 / CLAP / AU / 스탠드얼론), 4슬롯 멀티 워크스테이션(MIXER, FX, STACK), 모듈러 Aux FX 랙 3개, FFT RTA가 있는 10밴드 Master Graphic EQ, Out A-D 멀티아웃, 공유 사운드 라이브러리, 그리고 다섯 엔진 각각을 위한 챕터." data-i18n-content="meta.mdesc">
 <meta name="robots" content="index, follow">
 <!--ALT-START-->
 <link rel="canonical" href="https://openrig-host.github.io/Quadraq/manual-ko.html">
@@ -93,7 +93,7 @@
     <li><a href="#ch7" data-i18n="m.ch7.title">7. Electric Piano</a></li>
     <li><a href="#ch8" data-i18n="m.ch8.title">8. Poloshirt FM 신스</a></li>
     <li><a href="#ch9" data-i18n="m.ch9.title">9. Hairspray VA 신스</a></li>
-    <li><a href="#ch10" data-i18n="m.ch10.title">10. Grand 73 Concert Piano</a></li>
+    <li><a href="#ch10" data-i18n="m.ch10.title">10. Grand 73 Acoustic Pianos</a></li>
   </ol>
 </nav>
 
@@ -101,7 +101,7 @@
 
 <section id="ch1">
   <h2><span class="anch">01</span><span data-i18n="m.ch1.title">1. 설치</span></h2>
-  <p data-i18n="ch1.intro">Quadraq는 세 가지 형식으로 제공됩니다. DAW 안에서는 호스트가 지원하는 플러그인 형식을 사용하고, 단독으로는 스탠드얼론 앱을 사용하세요.</p>
+  <p data-i18n="ch1.intro">Quadraq ships as VST3, CLAP, AU (macOS Universal) and Standalone. Guided Windows Setup .exe and macOS Universal .pkg installers are available, plus portable .zip archives. Inside a DAW, use the plugin format your host supports; on its own, use the standalone app.</p>
   <h3 data-i18n="ch1.win">Windows</h3>
   <ul>
     <li data-i18n="ch1.win.vst3">VST3: Quadraq.vst3를 VST3 폴더(보통 C:\Program Files\Common Files\VST3)에 복사한 다음 DAW에서 플러그인을 다시 스캔하세요.</li>
@@ -124,12 +124,12 @@
   <h3 data-i18n="ch2.step2.t">2단계 - 오디오 &amp; MIDI</h3>
   <p data-i18n="ch2.step2.b">스탠드얼론 앱에서는 오디오 출력 장치, 샘플레이트, 버퍼 크기, MIDI 입력을 선택합니다. DAW 안에서는 이 단계에서 호스트 트랙이 라우팅, 샘플레이트, MIDI를 대신 관리한다고 설명합니다.</p>
   <h3 data-i18n="ch2.step3.t">3단계 - 무료 사운드 라이브러리</h3>
-  <p data-i18n="ch2.step3.b">사운드 라이브러리 폴더를 고르고 무료 상업용 안전 스타터 팩 두 개(합계 약 2 GB)를 대기열에 추가하세요. 다운로드되는 동안 연주할 수 있도록 백그라운드에서 라이브 진행률과 함께 실행되며, SHA-256 검증, 재개, 취소가 내장되어 있습니다.</p>
+  <p data-i18n="ch2.step3.b">사운드 라이브러리 폴더를 고르고 무료 상업용 안전 스타터 팩 두 개(합계 약 2.3 GB)를 대기열에 추가하세요. 다운로드되는 동안 연주할 수 있도록 백그라운드에서 라이브 진행률과 함께 실행되며, SHA-256 검증, 재개, 취소가 내장되어 있습니다.</p>
   <figure>
-    <img src="assets/img/quadra_downloads_v2.jpg" alt="라이브 진행률이 있는 사운드 라이브러리 다운로드 관리자" data-i18n-alt="ch2.dl.alt" loading="lazy">
-    <figcaption data-i18n="ch2.dl.cap">사운드 라이브러리 다운로드는 라이브 진행률과 함께 백그라운드에서 실행됩니다.</figcaption>
+    <img src="assets/img/quadra_downloads_v2.jpg" alt="Download Sounds catalog with starter packs and PKCubed piano banks" data-i18n-alt="ch2.dl.alt" loading="lazy">
+    <figcaption data-i18n="ch2.dl.cap">Download Sounds: Fanfare Core v1.0 and Fanfare Orchestra, Guitars &amp; PKCubed Pianos v1.1, with top-right Download buttons.</figcaption>
   </figure>
-  <p data-i18n="ch2.packs">팩은 Fanfare Core v1.0(~922 MB)과 Fanfare Orchestra &amp; Guitars v1.0(~1.05 GB, CC0)입니다. B3 Organ, Electric Piano, Poloshirt FM, Hairspray VA는 다운로드 없이 즉시 작동합니다.</p>
+  <p data-i18n="ch2.packs">The packs are Fanfare Core v1.0 and Fanfare Orchestra, Guitars &amp; PKCubed Pianos v1.1 (about 2.3 GB total). The v1.1 pack adds Peter / PKCubed's Yamaha Church Grand, Family Upright and Family Upright (Felt) pianos. B3 Organ, Electric Piano, Poloshirt FM and Hairspray VA work immediately without any download.</p>
   <p class="dim" data-i18n="ch2.reopen">설정을 일찍 마치셨나요? 푸터의 Setup 버튼으로 언제든 마법사를 다시 열 수 있습니다. 선택 내용은 기억됩니다.</p>
   <h3 data-i18n="ch2.tour.t">7단계 가이드 투어</h3>
   <p data-i18n="ch2.tour.b">온보딩이 끝날 때(또는 푸터의 Tour 버튼으로 언제든) 인터랙티브 스포트라이트 투어가 플러그인을 소개합니다. 화살표 키나 Back / Next 버튼으로 이동하고, Esc로 닫습니다.</p>
@@ -216,7 +216,7 @@
     <img src="assets/img/fanfare_sounds_v2.jpg" alt="설치된 팩이 있는 사운드 라이브러리 브라우저" data-i18n-alt="ch4.lib.alt" loading="lazy">
     <figcaption data-i18n="ch4.lib.cap">공유 사운드 라이브러리 브라우저.</figcaption>
   </figure>
-  <p data-i18n="ch4.p1">스토리지를 공유하기 때문에 Fanfare Live 옆에 Quadraq를 설치해도 ~2 GB 다운로드가 두 번 발생하지 않습니다. 팩, 온보딩 상태, soundLibraryRoot 폴더 선택이 두 앱 간에 모두 기억됩니다.</p>
+  <p data-i18n="ch4.p1">스토리지를 공유하기 때문에 Fanfare Live 옆에 Quadraq를 설치해도 ~2.3 GB 다운로드가 두 번 발생하지 않습니다. 팩, 온보딩 상태, soundLibraryRoot 폴더 선택이 두 앱 간에 모두 기억됩니다.</p>
   <p data-i18n="ch4.p2">Tapedeck 안의 라이브러리 브라우저는 스테이지 호스트와 같은 카탈로그와 설치된 팩을 읽습니다. 사용자 패치와 선택 사항인 빈티지 Roland S-Series 디스크 브라우저도 포함됩니다.</p>
   <p data-i18n="ch4.p3">인터페이스 언어, 테마, UI 설정도 공유됩니다(ui_settings.json). 또한 23개 인터페이스 언어 카탈로그가 에디터를 처음 열 때 공유 i18n 폴더에 심어집니다.</p>
   <p><a href="https://openrig-host.github.io/fanfare/" data-i18n="ch4.live">이 생태계가 처음이신가요? Fanfare Live는 이 악기들이 태어난 무료 스테이지 호스트입니다.</a></p>
@@ -311,11 +311,11 @@
 </section>
 
 <section id="ch10">
-  <h2><span class="anch">10</span><span data-i18n="m.ch10.title">10. Grand 73 Concert Piano</span></h2>
-  <p data-i18n="ch10.intro">Grand 73 is a dedicated concert grand piano studio instrument locked to one finely tuned grand piano sound, with every control focused on shaping tone, space and playability.</p>
+  <h2><span class="anch">10</span><span data-i18n="m.ch10.title">10. Grand 73 Acoustic Pianos</span></h2>
+  <p data-i18n="ch10.intro">Grand 73 is a dedicated acoustic piano studio instrument with four bodies: Chateau Grand, Yamaha Church Grand, Family Upright and Family Upright (Felt). Samples for the three PKCubed bodies are by Peter / PKCubed (CC BY 4.0); engine code is MIT, used with permission. Every control focuses on shaping tone, space and playability.</p>
   <figure>
-    <img src="assets/img/grand_73_piano.jpg" alt="Grand 73 concert piano in Fanfare Studio C" data-i18n-alt="ch10.alt" loading="lazy">
-    <figcaption data-i18n="ch10.cap">Grand 73: 5-band Tone EQ, Room Spaces, Velocity Curve and 73-key weighted keyboard.</figcaption>
+    <img src="assets/img/grand_73_piano.jpg" alt="Grand 73 with Chateau Grand selected" data-i18n-alt="ch10.alt" loading="lazy">
+    <figcaption data-i18n="ch10.cap">Grand 73: four acoustic piano bodies with Tone EQ, Room Spaces, Velocity Curve and a 73-key weighted keyboard.</figcaption>
   </figure>
   <ul>
     <li data-i18n="ch10.b1">Tone EQ: 5-band studio equalizer (Low, Low-Mid, High-Mid, High, Air) with a live RTA spectrum display, curve nodes and switchable Analog transformer warmth.</li>

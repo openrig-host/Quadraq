@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title data-i18n="meta.mtitle">Manwal ng Quadraq - 4-Slot Multi Workstation, Aux FX Rack, Master EQ at ang Limang Engine</title>
-<meta name="description" content="Ang opisyal na manwal ng Quadraq: pag-install (VST3 / AU / Standalone), 4-slot Multi workstation (MIXER, FX, STACK), 3 modular Aux FX rack, 10-band Master Graphic EQ na may FFT RTA, Out A-D multi-out, ang shared Sound Library, at isang kabanata para sa bawat isa sa limang engine." data-i18n-content="meta.mdesc">
+<meta name="description" content="Ang opisyal na manwal ng Quadraq: pag-install (VST3 / CLAP / AU / Standalone), 4-slot Multi workstation (MIXER, FX, STACK), 3 modular Aux FX rack, 10-band Master Graphic EQ na may FFT RTA, Out A-D multi-out, ang shared Sound Library, at isang kabanata para sa bawat isa sa limang engine." data-i18n-content="meta.mdesc">
 <meta name="robots" content="index, follow">
 <!--ALT-START-->
 <link rel="canonical" href="https://openrig-host.github.io/Quadraq/manual-tl.html">
@@ -93,7 +93,7 @@
     <li><a href="#ch7" data-i18n="m.ch7.title">7. Electric Piano</a></li>
     <li><a href="#ch8" data-i18n="m.ch8.title">8. Poloshirt FM Synth</a></li>
     <li><a href="#ch9" data-i18n="m.ch9.title">9. Hairspray VA Synth</a></li>
-    <li><a href="#ch10" data-i18n="m.ch10.title">10. Grand 73 Concert Piano</a></li>
+    <li><a href="#ch10" data-i18n="m.ch10.title">10. Grand 73 Acoustic Pianos</a></li>
   </ol>
 </nav>
 
@@ -101,7 +101,7 @@
 
 <section id="ch1">
   <h2><span class="anch">01</span><span data-i18n="m.ch1.title">1. Pag-install</span></h2>
-  <p data-i18n="ch1.intro">May tatlong format ang Quadraq. Sa loob ng DAW, gamitin ang plugin format na sinusuportahan ng host mo; mag-isa, gamitin ang standalone app.</p>
+  <p data-i18n="ch1.intro">Quadraq ships as VST3, CLAP, AU (macOS Universal) and Standalone. Guided Windows Setup .exe and macOS Universal .pkg installers are available, plus portable .zip archives. Inside a DAW, use the plugin format your host supports; on its own, use the standalone app.</p>
   <h3 data-i18n="ch1.win">Windows</h3>
   <ul>
     <li data-i18n="ch1.win.vst3">VST3: kopyahin ang Quadraq.vst3 sa iyong VST3 folder (karaniwan ay C:\Program Files\Common Files\VST3) at i-rescan ang mga plugin sa iyong DAW.</li>
@@ -124,12 +124,12 @@
   <h3 data-i18n="ch2.step2.t">Hakbang 2 - Audio at MIDI</h3>
   <p data-i18n="ch2.step2.b">Sa standalone app, piliin ang iyong audio output device, sample rate, buffer size at MIDI input. Sa loob ng DAW, ipinapaliwanag sa hakbang na ito na ang host track mo ang namamahala sa routing, sample rate at MIDI.</p>
   <h3 data-i18n="ch2.step3.t">Hakbang 3 - Libreng Sound Library</h3>
-  <p data-i18n="ch2.step3.b">Pumili ng folder para sa Sound Library at i-queue ang dalawang libre at commercial-safe na starter pack (mga 2 GB kabuuan). Tumatakbo ang mga download sa background na may live progress habang tumutugtog ka; built-in ang SHA-256 verification, resume at cancel.</p>
+  <p data-i18n="ch2.step3.b">Pumili ng folder para sa Sound Library at i-queue ang dalawang libre at commercial-safe na starter pack (mga 2.3 GB kabuuan). Tumatakbo ang mga download sa background na may live progress habang tumutugtog ka; built-in ang SHA-256 verification, resume at cancel.</p>
   <figure>
-    <img src="assets/img/quadra_downloads_v2.jpg" alt="Sound Library download manager na may live progress" data-i18n-alt="ch2.dl.alt" loading="lazy">
-    <figcaption data-i18n="ch2.dl.cap">Tumatakbo ang mga Sound Library download sa background na may live progress.</figcaption>
+    <img src="assets/img/quadra_downloads_v2.jpg" alt="Download Sounds catalog with starter packs and PKCubed piano banks" data-i18n-alt="ch2.dl.alt" loading="lazy">
+    <figcaption data-i18n="ch2.dl.cap">Download Sounds: Fanfare Core v1.0 and Fanfare Orchestra, Guitars &amp; PKCubed Pianos v1.1, with top-right Download buttons.</figcaption>
   </figure>
-  <p data-i18n="ch2.packs">Ang mga pack ay ang Fanfare Core v1.0 (~922 MB) at Fanfare Orchestra &amp; Guitars v1.0 (~1.05 GB, CC0). Agad gumagana ang B3 Organ, Electric Piano, Poloshirt FM at Hairspray VA nang walang kahit anong download.</p>
+  <p data-i18n="ch2.packs">The packs are Fanfare Core v1.0 and Fanfare Orchestra, Guitars &amp; PKCubed Pianos v1.1 (about 2.3 GB total). The v1.1 pack adds Peter / PKCubed's Yamaha Church Grand, Family Upright and Family Upright (Felt) pianos. B3 Organ, Electric Piano, Poloshirt FM and Hairspray VA work immediately without any download.</p>
   <p class="dim" data-i18n="ch2.reopen">Tapos na ang setup nang maaga? Buksan muli ang wizard kahit kailan gamit ang Setup button sa footer - matatandaan ang mga pinili mo.</p>
   <h3 data-i18n="ch2.tour.t">7-stop guided tour</h3>
   <p data-i18n="ch2.tour.b">Sa dulo ng onboarding (o kahit kailan sa pamamagitan ng Tour button sa footer), ipinakikilala ng isang interactive spotlight tour ang plugin. Gamitin ang arrow key o ang Back / Next button; isinasara ito ng Esc.</p>
@@ -216,7 +216,7 @@
     <img src="assets/img/fanfare_sounds_v2.jpg" alt="Sound Library browser na may mga naka-install na pack" data-i18n-alt="ch4.lib.alt" loading="lazy">
     <figcaption data-i18n="ch4.lib.cap">Ang shared na Sound Library browser.</figcaption>
   </figure>
-  <p data-i18n="ch4.p1">Dahil shared ang storage, hindi kailanman nagti-trigger ang pag-install ng Quadraq katabi ng Fanfare Live ng pangalawang ~2 GB download: natatandaan ang mga pack, onboarding state at ang soundLibraryRoot folder choice sa parehong app.</p>
+  <p data-i18n="ch4.p1">Dahil shared ang storage, hindi kailanman nagti-trigger ang pag-install ng Quadraq katabi ng Fanfare Live ng pangalawang ~2.3 GB download: natatandaan ang mga pack, onboarding state at ang soundLibraryRoot folder choice sa parehong app.</p>
   <p data-i18n="ch4.p2">Binabasa ng library browser sa loob ng Tapedeck ang parehong catalog at naka-install na pack tulad ng stage host, kabilang ang mga user patch at ang optional na vintage Roland S-Series disk browser.</p>
   <p data-i18n="ch4.p3">Shared din ang interface language, theme at UI settings (ui_settings.json), at ang 23 interface language catalog ay inilalagay sa shared i18n folder sa unang pagbukas ng editor.</p>
   <p><a href="https://openrig-host.github.io/fanfare/" data-i18n="ch4.live">Bago sa ecosystem na ito? Ang Fanfare Live ang libreng stage host kung saan nagmula ang mga instrumentong ito.</a></p>
@@ -311,11 +311,11 @@
 </section>
 
 <section id="ch10">
-  <h2><span class="anch">10</span><span data-i18n="m.ch10.title">10. Grand 73 Concert Piano</span></h2>
-  <p data-i18n="ch10.intro">Grand 73 is a dedicated concert grand piano studio instrument locked to one finely tuned grand piano sound, with every control focused on shaping tone, space and playability.</p>
+  <h2><span class="anch">10</span><span data-i18n="m.ch10.title">10. Grand 73 Acoustic Pianos</span></h2>
+  <p data-i18n="ch10.intro">Grand 73 is a dedicated acoustic piano studio instrument with four bodies: Chateau Grand, Yamaha Church Grand, Family Upright and Family Upright (Felt). Samples for the three PKCubed bodies are by Peter / PKCubed (CC BY 4.0); engine code is MIT, used with permission. Every control focuses on shaping tone, space and playability.</p>
   <figure>
-    <img src="assets/img/grand_73_piano.jpg" alt="Grand 73 concert piano in Fanfare Studio C" data-i18n-alt="ch10.alt" loading="lazy">
-    <figcaption data-i18n="ch10.cap">Grand 73: 5-band Tone EQ, Room Spaces, Velocity Curve and 73-key weighted keyboard.</figcaption>
+    <img src="assets/img/grand_73_piano.jpg" alt="Grand 73 with Chateau Grand selected" data-i18n-alt="ch10.alt" loading="lazy">
+    <figcaption data-i18n="ch10.cap">Grand 73: four acoustic piano bodies with Tone EQ, Room Spaces, Velocity Curve and a 73-key weighted keyboard.</figcaption>
   </figure>
   <ul>
     <li data-i18n="ch10.b1">Tone EQ: 5-band studio equalizer (Low, Low-Mid, High-Mid, High, Air) with a live RTA spectrum display, curve nodes and switchable Analog transformer warmth.</li>

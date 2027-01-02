@@ -5,11 +5,14 @@
 > the Quadraq SF2/SFZ 4-part workstation, the B3 tonewheel organ with dual-rotor
 > Leslie 122, physical-modelled Rhodes & Wurlitzer electric pianos, the
 > Poloshirt 6-operator FM synth (32 algorithms, DX7 SysEx), and the Hairspray
-> virtual analog polysynth. Formats: VST3, AU (macOS) and Standalone
-> (ASIO/WASAPI on Windows, CoreAudio on macOS). 23 host-automatable parameters,
-> MIDI CC bridge, 3-step first-run onboarding in 24 interface languages, a
-> 7-stop guided tour, and a free ~2 GB commercial-safe Sound Library shared
-> with Fanfare Live.
+> virtual analog polysynth. Formats: VST3, CLAP, AU (macOS Universal) and
+> Standalone (ASIO/WASAPI on Windows, CoreAudio on macOS). Guided Windows Setup
+> .exe and macOS Universal .pkg installers are available, plus portable .zip
+> archives. 23 host-automatable parameters, MIDI CC bridge, 3-step first-run
+> onboarding in 24 interface languages, a 7-stop guided tour, and a free ~2.3 GB
+> commercial-safe Sound Library shared with Fanfare Live, including Peter /
+> PKCubed's Yamaha Church Grand, Family Upright and Family Upright (Felt) pianos
+> (CC BY 4.0 samples; MIT engine, used with permission).
 
 ## Pages
 
