@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title data-i18n="meta.mtitle">Manual de Quadraq - Estación de trabajo Multi de 4 slots, racks Aux FX, Master EQ y los cinco motores</title>
-<meta name="description" content="El manual oficial de Quadraq: instalación (VST3 / AU / Standalone), estación de trabajo Multi de 4 slots (MIXER, FX, STACK), 3 racks modulares Aux FX, Master Graphic EQ de 10 bandas con FFT RTA, multi-out Out A-D, la biblioteca de sonido compartida y un capítulo para cada uno de los cinco motores." data-i18n-content="meta.mdesc">
+<meta name="description" content="El manual oficial de Quadraq: instalación (VST3 / CLAP / AU / Standalone), estación de trabajo Multi de 4 slots (MIXER, FX, STACK), 3 racks modulares Aux FX, Master Graphic EQ de 10 bandas con FFT RTA, multi-out Out A-D, la biblioteca de sonido compartida y un capítulo para cada uno de los cinco motores." data-i18n-content="meta.mdesc">
 <meta name="robots" content="index, follow">
 <!--ALT-START-->
 <link rel="canonical" href="https://openrig-host.github.io/Quadraq/manual-es.html">
@@ -93,7 +93,7 @@
     <li><a href="#ch7" data-i18n="m.ch7.title">7. Electric Piano</a></li>
     <li><a href="#ch8" data-i18n="m.ch8.title">8. Sintetizador Poloshirt FM</a></li>
     <li><a href="#ch9" data-i18n="m.ch9.title">9. Sintetizador Hairspray VA</a></li>
-    <li><a href="#ch10" data-i18n="m.ch10.title">10. Grand 73 Concert Piano</a></li>
+    <li><a href="#ch10" data-i18n="m.ch10.title">10. Grand 73 Acoustic Pianos</a></li>
   </ol>
 </nav>
 
@@ -101,7 +101,7 @@
 
 <section id="ch1">
   <h2><span class="anch">01</span><span data-i18n="m.ch1.title">1. Instalación</span></h2>
-  <p data-i18n="ch1.intro">Quadraq se distribuye en tres formatos. Dentro de un DAW, usa el formato de plugin que tu host admita; por tu cuenta, usa la app standalone.</p>
+  <p data-i18n="ch1.intro">Quadraq ships as VST3, CLAP, AU (macOS Universal) and Standalone. Guided Windows Setup .exe and macOS Universal .pkg installers are available, plus portable .zip archives. Inside a DAW, use the plugin format your host supports; on its own, use the standalone app.</p>
   <h3 data-i18n="ch1.win">Windows</h3>
   <ul>
     <li data-i18n="ch1.win.vst3">VST3: copia Quadraq.vst3 a tu carpeta VST3 (normalmente C:\Program Files\Common Files\VST3) y vuelve a escanear los plugins en tu DAW.</li>
@@ -124,12 +124,12 @@
   <h3 data-i18n="ch2.step2.t">Paso 2 - Audio y MIDI</h3>
   <p data-i18n="ch2.step2.b">En la app standalone, selecciona tu dispositivo de salida de audio, frecuencia de muestreo, tamaño de buffer y entrada MIDI. Dentro de un DAW, este paso explica que es la pista de tu host la que gestiona el enrutamiento, la frecuencia de muestreo y MIDI.</p>
   <h3 data-i18n="ch2.step3.t">Paso 3 - Biblioteca de sonido gratuita</h3>
-  <p data-i18n="ch2.step3.b">Elige una carpeta para la biblioteca de sonido y encola los dos packs iniciales gratuitos y seguros para uso comercial (unos 2 GB en total). Las descargas se ejecutan en segundo plano con progreso en vivo mientras tocas; la verificación SHA-256, la reanudación y la cancelación están integradas.</p>
+  <p data-i18n="ch2.step3.b">Elige una carpeta para la biblioteca de sonido y encola los dos packs iniciales gratuitos y seguros para uso comercial (unos 2.3 GB en total). Las descargas se ejecutan en segundo plano con progreso en vivo mientras tocas; la verificación SHA-256, la reanudación y la cancelación están integradas.</p>
   <figure>
-    <img src="assets/img/quadra_downloads_v2.jpg" alt="Gestor de descargas de la biblioteca de sonido con progreso en vivo" data-i18n-alt="ch2.dl.alt" loading="lazy">
-    <figcaption data-i18n="ch2.dl.cap">Las descargas de la biblioteca de sonido se ejecutan en segundo plano con progreso en vivo.</figcaption>
+    <img src="assets/img/quadra_downloads_v2.jpg" alt="Download Sounds catalog with starter packs and PKCubed piano banks" data-i18n-alt="ch2.dl.alt" loading="lazy">
+    <figcaption data-i18n="ch2.dl.cap">Download Sounds: Fanfare Core v1.0 and Fanfare Orchestra, Guitars &amp; PKCubed Pianos v1.1, with top-right Download buttons.</figcaption>
   </figure>
-  <p data-i18n="ch2.packs">Los packs son Fanfare Core v1.0 (~922 MB) y Fanfare Orchestra &amp; Guitars v1.0 (~1.05 GB, CC0). B3 Organ, Electric Piano, Poloshirt FM y Hairspray VA funcionan inmediatamente sin ninguna descarga.</p>
+  <p data-i18n="ch2.packs">The packs are Fanfare Core v1.0 and Fanfare Orchestra, Guitars &amp; PKCubed Pianos v1.1 (about 2.3 GB total). The v1.1 pack adds Peter / PKCubed's Yamaha Church Grand, Family Upright and Family Upright (Felt) pianos. B3 Organ, Electric Piano, Poloshirt FM and Hairspray VA work immediately without any download.</p>
   <p class="dim" data-i18n="ch2.reopen">¿Terminaste la configuración antes? Reabre el asistente cuando quieras con el botón Setup del pie de página - tus elecciones se recuerdan.</p>
   <h3 data-i18n="ch2.tour.t">Visita guiada de 7 paradas</h3>
   <p data-i18n="ch2.tour.b">Al final del onboarding (o en cualquier momento mediante el botón Tour del pie de página), una visita interactiva con resaltado presenta el plugin. Usa las teclas de flecha o los botones Back / Next; Esc la cierra.</p>
@@ -216,7 +216,7 @@
     <img src="assets/img/fanfare_sounds_v2.jpg" alt="Navegador de la biblioteca de sonido con los packs instalados" data-i18n-alt="ch4.lib.alt" loading="lazy">
     <figcaption data-i18n="ch4.lib.cap">El navegador de la biblioteca de sonido compartida.</figcaption>
   </figure>
-  <p data-i18n="ch4.p1">Como el almacenamiento se comparte, instalar Quadraq junto a Fanfare Live nunca provoca una segunda descarga de ~2 GB: los packs, el estado del onboarding y la elección de carpeta soundLibraryRoot se recuerdan en ambas apps.</p>
+  <p data-i18n="ch4.p1">Como el almacenamiento se comparte, instalar Quadraq junto a Fanfare Live nunca provoca una segunda descarga de ~2.3 GB: los packs, el estado del onboarding y la elección de carpeta soundLibraryRoot se recuerdan en ambas apps.</p>
   <p data-i18n="ch4.p2">El navegador de biblioteca dentro de Tapedeck lee el mismo catálogo y los mismos packs instalados que el host de escenario, incluidos los patches de usuario y el navegador opcional de discos vintage Roland S-Series.</p>
   <p data-i18n="ch4.p3">El idioma de interfaz, el tema y los ajustes de UI también se comparten (ui_settings.json), y los 23 catálogos de idiomas de interfaz se copian en la carpeta i18n compartida la primera vez que se abre el editor.</p>
   <p><a href="https://openrig-host.github.io/fanfare/" data-i18n="ch4.live">¿Nuevo en el ecosistema? Fanfare Live es el host de escenario gratuito del que provienen estos instrumentos.</a></p>
@@ -311,11 +311,11 @@
 </section>
 
 <section id="ch10">
-  <h2><span class="anch">10</span><span data-i18n="m.ch10.title">10. Grand 73 Concert Piano</span></h2>
-  <p data-i18n="ch10.intro">Grand 73 is a dedicated concert grand piano studio instrument locked to one finely tuned grand piano sound, with every control focused on shaping tone, space and playability.</p>
+  <h2><span class="anch">10</span><span data-i18n="m.ch10.title">10. Grand 73 Acoustic Pianos</span></h2>
+  <p data-i18n="ch10.intro">Grand 73 is a dedicated acoustic piano studio instrument with four bodies: Chateau Grand, Yamaha Church Grand, Family Upright and Family Upright (Felt). Samples for the three PKCubed bodies are by Peter / PKCubed (CC BY 4.0); engine code is MIT, used with permission. Every control focuses on shaping tone, space and playability.</p>
   <figure>
-    <img src="assets/img/grand_73_piano.jpg" alt="Grand 73 concert piano in Fanfare Studio C" data-i18n-alt="ch10.alt" loading="lazy">
-    <figcaption data-i18n="ch10.cap">Grand 73: 5-band Tone EQ, Room Spaces, Velocity Curve and 73-key weighted keyboard.</figcaption>
+    <img src="assets/img/grand_73_piano.jpg" alt="Grand 73 with Chateau Grand selected" data-i18n-alt="ch10.alt" loading="lazy">
+    <figcaption data-i18n="ch10.cap">Grand 73: four acoustic piano bodies with Tone EQ, Room Spaces, Velocity Curve and a 73-key weighted keyboard.</figcaption>
   </figure>
   <ul>
     <li data-i18n="ch10.b1">Tone EQ: 5-band studio equalizer (Low, Low-Mid, High-Mid, High, Air) with a live RTA spectrum display, curve nodes and switchable Analog transformer warmth.</li>
