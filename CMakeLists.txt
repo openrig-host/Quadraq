@@ -116,8 +116,10 @@ add_library(shine_mp3 STATIC ${SHINE_LIB_SOURCES})
 target_include_directories(shine_mp3 PUBLIC "${shine_src_SOURCE_DIR}/src/lib")
 if(MSVC)
     target_compile_options(shine_mp3 PRIVATE /W0)
-else()
+elseif(CMAKE_C_COMPILER_ID MATCHES "Clang")
     target_compile_options(shine_mp3 PRIVATE -fsigned-char -Wno-everything)
+else()
+    target_compile_options(shine_mp3 PRIVATE -fsigned-char -w)
 endif()
 
 # Native SFZ streaming engine (sfizz, BSD-2-Clause). Hard dependency of the
@@ -298,7 +300,6 @@ function(quadra_configure_target tgt)
     )
     target_compile_definitions(${tgt} PRIVATE
         JUCE_WEB_BROWSER=0
-        JUCE_USE_CURL=0
         JUCE_VST3_CAN_REPLACE_VST2=0
         JUCE_DISPLAY_SPLASH_SCREEN=0
         JUCE_REPORT_APP_USAGE=0
@@ -310,6 +311,17 @@ function(quadra_configure_target tgt)
         JUCE_STRICT_REFCOUNTEDPOINTER=1
         DONT_SET_USING_JUCE_NAMESPACE=1
     )
+    if(UNIX AND NOT APPLE)
+        find_package(Threads REQUIRED)
+        target_compile_definitions(${tgt} PRIVATE
+            JUCE_ALSA=1
+            JUCE_JACK=1
+            JUCE_USE_CURL=1
+        )
+        target_link_libraries(${tgt} PRIVATE Threads::Threads ${CMAKE_DL_LIBS})
+    else()
+        target_compile_definitions(${tgt} PRIVATE JUCE_USE_CURL=0)
+    endif()
     # Link the JUCE module targets explicitly and FIRST, mirroring the app's
     # FANFARE_LINK_LIBS (root CMakeLists.txt) so the link line stays
     # deterministic and identical in shape to the app's own.
@@ -377,6 +389,7 @@ juce_add_plugin(FanfareQuadra
     IS_MIDI_EFFECT                FALSE
     EDITOR_WANTS_KEYBOARD_FOCUS   FALSE
     COPY_PLUGIN_AFTER_BUILD       FALSE
+    NEEDS_CURL                    TRUE
     VST3_CATEGORIES               "Instrument"
 )
 

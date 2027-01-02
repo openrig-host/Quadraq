@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>Five classic instruments in one free, zero-DRM, 4-slot workstation plugin.</strong><br>
-  VST3 · CLAP · AU (macOS Universal) · Windows Standalone · GPL v3 · 24 Languages
+  VST3 · CLAP · AU (macOS Universal) · Windows / macOS / Linux Standalone · GPL v3 · 24 Languages
 </p>
 
 <p align="center">
@@ -50,6 +50,7 @@ Pre-built releases are published on the [Releases](https://github.com/openrig-ho
 
 - **Windows x64:** Guided installer (`Quadraq-*-Windows-x64-Setup.exe` — installs `Quadraq.vst3`, `Quadraq.clap`, and `Quadraq.exe` to standard system plugin folders) plus a portable `.zip`
 - **macOS Universal (Apple Silicon + Intel):** Universal `.pkg` installer (`Quadraq-*-macOS-Universal.pkg` — installs `Quadraq.component` AU, `Quadraq.vst3`, `Quadraq.clap`, and `Quadraq.app` to standard system folders) plus a signed, notarized `.zip`
+- **Linux (x86_64):** `Quadraq-*-Linux-x86_64.tar.gz` containing `Quadraq.vst3`, `Quadraq.clap`, `Quadraq` Standalone (ALSA/JACK), and an `install-linux.sh` script (`~/.vst3`, `~/.clap`, `~/.local/bin`)
 
 ## Building from Source
 

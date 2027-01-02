@@ -1,4 +1,4 @@
-name: Build Quadraq (Windows & macOS AU/VST3/CLAP/Standalone)
+name: Build Quadraq (Windows, macOS & Linux AU/VST3/CLAP/Standalone)
 
 on:
   push:
@@ -372,3 +372,114 @@ jobs:
           ZIP="${{ steps.meta.outputs.out_zip }}"
           PKG="${{ steps.meta.outputs.out_pkg }}"
           gh release upload "$TAG" "$PKG" "$ZIP" --repo "${{ github.repository }}" --clobber
+
+  build-linux:
+    name: "Linux (x86_64 VST3 + CLAP + Standalone)"
+    needs: prepare-release
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout Quadra
+        uses: actions/checkout@v4
+        with:
+          path: quadra
+
+      - name: Checkout Fanfare trunk (read-only engine & UI sources)
+        uses: actions/checkout@v4
+        with:
+          repository: openrig-host/fanfare
+          ref: trunk
+          path: fanfare
+
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends \
+            ninja-build pkg-config \
+            libasound2-dev libjack-jackd2-dev \
+            libfreetype6-dev libfontconfig1-dev \
+            libx11-dev libxext-dev libxrender-dev libxrandr-dev \
+            libxinerama-dev libxcursor-dev libxcomposite-dev \
+            libgl1-mesa-dev libglu1-mesa-dev \
+            libcurl4-openssl-dev libsqlite3-dev
+
+      - name: Cache JUCE 8.0.12
+        id: cache-juce
+        uses: actions/cache@v4
+        with:
+          path: ~/JUCE
+          key: juce-8.0.12-linux
+
+      - name: Clone JUCE 8.0.12
+        if: steps.cache-juce.outputs.cache-hit != 'true'
+        run: |
+          git clone --depth 1 --branch 8.0.12 https://github.com/juce-framework/JUCE.git ~/JUCE
+
+      - name: Configure CMake (Linux x86_64)
+        run: |
+          cmake -S quadra -B build-linux -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DJUCE_ROOT="$HOME/JUCE" \
+            -DFANFARE_SOURCE_DIR="${{ github.workspace }}/fanfare/Source"
+
+      - name: Build Quadraq (VST3, CLAP, Standalone, Tests)
+        run: |
+          cmake --build build-linux --parallel 4
+
+      - name: Run CTest
+        run: |
+          ctest --test-dir build-linux --output-on-failure
+
+      - name: Stage Linux x86_64 Tarball
+        id: linux_meta
+        run: |
+          TAG=""
+          if [[ "${GITHUB_REF_TYPE:-}" == "tag" ]]; then
+            TAG="${GITHUB_REF_NAME}"
+          elif [[ -n "${{ github.event.inputs.release_tag }}" ]]; then
+            TAG="${{ github.event.inputs.release_tag }}"
+          fi
+          LABEL="${TAG:-dev}"
+          PKG_DIR="Quadraq-${LABEL}-Linux-x86_64"
+          TAR_NAME="${PKG_DIR}.tar.gz"
+          mkdir -p "${PKG_DIR}"
+          cp -R build-linux/FanfareQuadra_artefacts/Release/VST3/Quadraq.vst3 "${PKG_DIR}/"
+          cp -R build-linux/FanfareQuadra_artefacts/Release/CLAP/Quadraq.clap "${PKG_DIR}/"
+          cp build-linux/FanfareQuadra_artefacts/Release/Standalone/Quadraq "${PKG_DIR}/"
+          chmod +x "${PKG_DIR}/Quadraq"
+          cat > "${PKG_DIR}/install-linux.sh" << 'EOF'
+          #!/usr/bin/env bash
+          set -e
+          HERE="$(cd "$(dirname "$0")" && pwd)"
+          mkdir -p "$HOME/.vst3" "$HOME/.clap" "$HOME/.local/bin"
+          rm -rf "$HOME/.vst3/Quadraq.vst3" "$HOME/.clap/Quadraq.clap"
+          cp -R "$HERE/Quadraq.vst3" "$HOME/.vst3/"
+          cp -R "$HERE/Quadraq.clap" "$HOME/.clap/"
+          cp "$HERE/Quadraq" "$HOME/.local/bin/Quadraq"
+          chmod +x "$HOME/.local/bin/Quadraq"
+          echo "Installed:"
+          echo "  VST3:       $HOME/.vst3/Quadraq.vst3"
+          echo "  CLAP:       $HOME/.clap/Quadraq.clap"
+          echo "  Standalone: $HOME/.local/bin/Quadraq"
+          EOF
+          sed -i 's/^          //' "${PKG_DIR}/install-linux.sh"
+          chmod +x "${PKG_DIR}/install-linux.sh"
+          tar -czf "${TAR_NAME}" "${PKG_DIR}"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "linux_tar=${TAR_NAME}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload Linux x86_64 Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Quadraq-Linux-x86_64
+          path: ${{ steps.linux_meta.outputs.linux_tar }}
+          if-no-files-found: error
+
+      - name: Attach Linux tarball to GitHub Release
+        if: steps.linux_meta.outputs.tag != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ steps.linux_meta.outputs.tag }}"
+          TAR="${{ steps.linux_meta.outputs.linux_tar }}"
+          gh release upload "$TAG" "$TAR" --repo "${{ github.repository }}" --clobber
