@@ -1,6 +1,7 @@
 #include "QuadraMultiRack.h"
 
 #include "QuadraFxChainPreset.h"
+#include "SoundLibrary/SoundLibraryStore.h"
 
 QuadraMultiRack::QuadraMultiRack() {
   for (int i = 0; i < quadra::kNumSlots; ++i) {
@@ -161,6 +162,7 @@ void QuadraMultiRack::resetEngine(int slot, quadra::EngineType engine) {
     s.getSynth(0).reset();
     break;
   case quadra::EngineType::Grand73:
+    grand73[static_cast<size_t>(slot)]->requestPanic();
     s.getSoundFont(0).reset();
     grand73[static_cast<size_t>(slot)]->reset();
     break;
@@ -292,9 +294,14 @@ void QuadraMultiRack::applyEngineState(int index, quadra::EngineType engine,
   case quadra::EngineType::VaSynth:
     s.getSynth(0).applyState(state);
     break;
-  case quadra::EngineType::Grand73:
-    grand73[wrapIndex(index)]->applyState(state);
+  case quadra::EngineType::Grand73: {
+    auto &g73 = *grand73[wrapIndex(index)];
+    g73.applyState(state);
+    g73.ensureActiveBodyLoaded(
+        s.getSoundFont(0),
+        Fanfare::SoundLibraryStore::getInstance().libraryRoot());
     break;
+  }
   case quadra::EngineType::Empty:
   case quadra::EngineType::Count:
     break;
@@ -460,6 +467,8 @@ void QuadraMultiRack::processSlotChunk(int slot, QuadraBusView buses[4],
     // Audible -> inaudible transition: flush every held note so the engine
     // never keeps a stuck voice, then keep rendering briefly so it consumes
     // the note-offs and its release tail progresses.
+    if (engine == quadra::EngineType::Grand73)
+      grand73[idx]->requestPanic();
     flushHeldNotes(slot, slotMidi[idx]);
     tailBlocks[idx] = kReleaseTailBlocks;
   }

@@ -149,7 +149,7 @@ QuadraSoundCatalog::buildCatalog(QuadraPluginProcessor &proc) {
     }
   }
 
-  // 1b. Grand 73 Concert Piano (5 Studio C voicings).
+  // 1b. Grand 73 Concert Piano (5 trunk voicings, including 1973 Studio).
   {
     const auto &presets = Grand73Processor::factoryPresets();
     for (int i = 0; i < Grand73Processor::kNumFactoryPresets; ++i) {
@@ -460,20 +460,11 @@ bool QuadraSoundCatalog::loadEntry(QuadraPluginProcessor &proc, int targetSlot,
   case EngineType::Grand73: {
     auto &g73 = rack.getGrand73Engine(targetSlot);
     g73.enabled.store(true, std::memory_order_release);
-    const auto &presets = Grand73Processor::factoryPresets();
-    int match = -1;
-    for (int i = 0; i < Grand73Processor::kNumFactoryPresets; ++i) {
-      if (juce::String(presets[static_cast<size_t>(i)].name)
-              .equalsIgnoreCase(entry.name)) {
-        match = i;
-        break;
-      }
-    }
-    if (match < 0 && entry.enginePresetIndex >= 0 &&
-        entry.enginePresetIndex < Grand73Processor::kNumFactoryPresets)
-      match = entry.enginePresetIndex;
-    if (match >= 0) {
-      g73.applyFactoryPreset(match);
+    if (g73.loadPresetByName(entry.name)) {
+      ok = true;
+    } else if (entry.enginePresetIndex >= 0 &&
+               entry.enginePresetIndex < Grand73Processor::kNumFactoryPresets) {
+      g73.applyFactoryPreset(entry.enginePresetIndex);
       ok = true;
     }
     break;

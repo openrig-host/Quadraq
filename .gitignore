@@ -26,6 +26,7 @@ _deps/
 
 # Built plugin & standalone artefacts
 *.vst3
+*.clap
 *.component
 *.exe
 *.dll

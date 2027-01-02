@@ -7,10 +7,9 @@
 
 namespace quadra::ui {
 
-// Boutique hardware faceplate for Quadraq's Grand 73 Concert Piano
-// ("Fanfare Studio C"):
-// - Exact raster studio banner from the mockup (Brass "FANFARE STUDIO C" sign
-//   with logo, glass ashtray, Neumann mics, B3 & Leslie) with recessed shadow
+// Boutique hardware faceplate for Quadraq's Grand 73 piano bodies:
+// Chateau Grand, Yamaha Church Grand, Family Upright, and Family Upright (Felt)
+// - Dynamic panoramic banners with sample/engine attribution and bank-loading overlay
 // - Chunky 4x-supersampled radial-brushed knobs with continuous glowing amber
 //   LED arc collars + recessed dark digital readout pills
 // - Recessed backlit hardware keycaps + 3D metallic bat-handle toggle switches
@@ -18,7 +17,7 @@ namespace quadra::ui {
 // - Three recessed glass displays with diagonal sheen:
 //     * Tone EQ: +12..-12 dB & 31..16k axes, cyan RTA fill, glowing amber nodes
 //     * Room Spaces: recessed title bar + dense glowing amber impulse waveform
-//     * Velocity Curve: smooth glowing Bezier + draggable center node
+//     * Velocity Curve: smooth glowing spline + 5 draggable control points
 // - 3D-shaded 73-key weighted ivory/ebony piano keyboard with crimson felt rail
 class QuadraGrand73Component : public juce::Component,
                                private juce::Timer {
@@ -41,15 +40,19 @@ private:
   void refreshFromEngine();
   int keyAtPoint(juce::Point<int> p) const;
   void paintKeyboard(juce::Graphics &g, juce::Rectangle<int> area) const;
+  int velPointAtPoint(juce::Point<float> p) const;
   void applyVelocityDrag(juce::Point<float> localPt);
   int eqBandAtPoint(juce::Point<float> p) const;
-  void applyEqDrag(int band, float localY);
+  void applyEqDrag(int band, juce::Point<float> localPt);
 
   quadra::Grand73Processor &engine;
   std::unique_ptr<Grand73LookAndFeel> laf;
   juce::Image studioBanner;
+  juce::Image churchBanner;
+  juce::Image uprightBanner;
 
   // Header controls
+  juce::ComboBox pianoBodyBox;
   juce::ComboBox presetBox;
   juce::TextButton saveButton;
   juce::TextButton initButton;
@@ -75,7 +78,7 @@ private:
   float vuRSmooth = 0.0f;
   float animPhase = 0.0f;
   int mouseHeldNote = -1;
-  bool draggingVelCurve = false;
+  int draggingVelPoint = -1;
   int draggingEqBand = -1;
 
   // Layout bounds

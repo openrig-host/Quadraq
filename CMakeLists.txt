@@ -47,6 +47,15 @@ endif()
 # ---------------------------------------------------------------------------
 include(FetchContent)
 
+# CLAP plugin wrapper, pinned to the JUCE 8.0.11+ compatibility commit.
+FetchContent_Declare(
+    clap_juce_extensions
+    GIT_REPOSITORY https://github.com/free-audio/clap-juce-extensions.git
+    GIT_TAG        645ed2fd0949d36639e3d63333f26136df6df769
+    GIT_SHALLOW    FALSE
+)
+FetchContent_MakeAvailable(clap_juce_extensions)
+
 # NeuralAmpModelerCore + Eigen header-only math. The live RackSlot (which the
 # Quadra UI requires) owns pedalboard members whose NamEngine links against
 # this, so the plugin links it too even though Quadra never renders a pedal.
@@ -242,6 +251,9 @@ juce_add_binary_data(QuadraI18nOverlay
 # ---------------------------------------------------------------------------
 set(QUADRA_LIVE_SOURCES
     "${FANFARE_SOURCE_DIR}/Synth/SoundFont/SoundFontEngine.cpp"
+    "${FANFARE_SOURCE_DIR}/Synth/PKCubedPiano/Bank.cpp"
+    "${FANFARE_SOURCE_DIR}/Synth/PKCubedPiano/PKCubedPianoEngine.cpp"
+    "${FANFARE_SOURCE_DIR}/Synth/PKCubedPiano/PKCubedPianoProcessor.cpp"
     "${FANFARE_SOURCE_DIR}/NamEngine.cpp"
     # The live RackSlot owns dormant FM synth members whose engine is not
     # header-only; these are the exact units the app compiles for it
@@ -269,6 +281,15 @@ set(QUADRA_LIVE_SOURCES
 )
 # NamEngine.cpp is C++20 (NAM/Eigen); everything else stays C++17.
 set_source_files_properties("${FANFARE_SOURCE_DIR}/NamEngine.cpp" PROPERTIES CXX_STANDARD 20)
+
+if(MSVC)
+    set_source_files_properties(
+        "${FANFARE_SOURCE_DIR}/Synth/PKCubedPiano/Bank.cpp"
+        "${FANFARE_SOURCE_DIR}/Synth/PKCubedPiano/PKCubedPianoEngine.cpp"
+        "${FANFARE_SOURCE_DIR}/Synth/PKCubedPiano/PKCubedPianoProcessor.cpp"
+        PROPERTIES COMPILE_OPTIONS "/W3;/wd4244;/wd4267;/wd4456;/wd4457;/wd4459"
+    )
+endif()
 
 function(quadra_configure_target tgt)
     target_include_directories(${tgt} PRIVATE
@@ -381,6 +402,7 @@ target_sources(FanfareQuadra PRIVATE
     ${QUADRA_LIVE_SOURCES}
 )
 quadra_configure_target(FanfareQuadra)
+clap_juce_extensions_plugin(TARGET FanfareQuadra CLAP_ID "com.fanfare.quadra" CLAP_FEATURES instrument synthesizer)
 
 if(TARGET FanfareQuadra_Standalone)
     target_sources(FanfareQuadra_Standalone PRIVATE

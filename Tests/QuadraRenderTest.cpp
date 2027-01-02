@@ -402,6 +402,32 @@ int main(int argc, char *argv[]) {
           "init: masterGain defaults to 0.80");
   }
 
+  // --- Grand 73 trunk preset/body state -------------------------------------------------
+  {
+    auto &g73 = proc->getRack().getGrand73Engine(0);
+    check(g73.loadPresetByName("Concert Grand - 1973 Studio") &&
+              g73.loadPresetByName("Studio C Concert Grand") &&
+              g73.presetName == "1973 Studio",
+          "grand73: legacy preset aliases resolve to 1973 Studio");
+    g73.pianoBody.store(
+        static_cast<int>(quadra::Grand73Processor::PianoBody::FamilyUprightFelt),
+        std::memory_order_release);
+    g73.cc1ModEnabled.store(true, std::memory_order_release);
+    const auto grandState = g73.getState();
+    g73.pianoBody.store(
+        static_cast<int>(quadra::Grand73Processor::PianoBody::ChateauGrand),
+        std::memory_order_release);
+    g73.cc1ModEnabled.store(false, std::memory_order_release);
+    g73.applyState(grandState);
+    check(g73.pianoBody.load() ==
+              static_cast<int>(quadra::Grand73Processor::PianoBody::FamilyUprightFelt) &&
+              g73.cc1ModEnabled.load(),
+          "grand73: pianoBody and CC enable state round-trip");
+    g73.selectPianoBody(quadra::Grand73Processor::PianoBody::ChateauGrand);
+    g73.applyFactoryPreset(0);
+    g73.cc1ModEnabled.store(false, std::memory_order_release);
+  }
+
   // --- Finite render with note + sustain (no SoundFont loaded: silence) -----
   {
     const auto result = renderBlocks(*proc, 60, [](int block, juce::MidiBuffer &m) {

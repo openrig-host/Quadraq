@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>Five classic instruments in one free, zero-DRM, 4-slot workstation plugin.</strong><br>
-  VST3 · AU (macOS Universal) · Windows Standalone · GPL v3 · 24 Languages
+  VST3 · CLAP · AU (macOS Universal) · Windows Standalone · GPL v3 · 24 Languages
 </p>
 
 <p align="center">
@@ -48,8 +48,8 @@ Quadraq opens straight into the **MULTI** workspace so you can build splits and 
 
 Pre-built releases are published on the [Releases](https://github.com/openrig-host/Quadraq/releases) page:
 
-- **Windows x64:** `Quadraq.vst3` + `Quadraq.exe` (Standalone with ASIO/WASAPI)
-- **macOS Universal (Apple Silicon + Intel):** Signed, notarized, and stapled `Quadraq.component` (AU) + `Quadraq.vst3` (VST3)
+- **Windows x64:** `Quadraq.vst3` + `Quadraq.clap` + `Quadraq.exe` (Standalone with ASIO/WASAPI)
+- **macOS Universal (Apple Silicon + Intel):** Signed, notarized, and stapled `Quadraq.component` (AU) + `Quadraq.vst3` + `Quadraq.clap`
 
 ## Building from Source
 
@@ -65,6 +65,7 @@ ctest --test-dir build -C Release --output-on-failure
 
 Outputs land in `build/FanfareQuadra_artefacts/Release/`:
 - `VST3/Quadraq.vst3`
+- `CLAP/Quadraq.clap`
 - `Standalone/Quadraq.exe`
 
 ### macOS (Xcode / Ninja + JUCE 8)
@@ -78,6 +79,7 @@ ctest --test-dir build --output-on-failure
 Outputs land in `build/FanfareQuadra_artefacts/Release/`:
 - `AU/Quadraq.component`
 - `VST3/Quadraq.vst3`
+- `CLAP/Quadraq.clap`
 - `Standalone/Quadraq.app`
 
 ## Tests

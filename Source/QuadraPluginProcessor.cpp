@@ -81,6 +81,9 @@ QuadraPluginProcessor::QuadraPluginProcessor()
       sizeof(QuadraPluginProcessor) < 4096,
       "QuadraPluginProcessor must stay small; keep the rack heap-allocated.");
   rack->applyDefaultAuxChains();
+  const auto libRoot = Fanfare::SoundLibraryStore::getInstance().libraryRoot();
+  for (int i = 0; i < quadra::kNumSlots; ++i)
+    rack->getGrand73Engine(i).setSoundLibraryRoot(libRoot);
   bindParameters();
   invalidateParameterCache();
   syncParameters(); // push APVTS defaults into the slot routing atomics
@@ -109,8 +112,18 @@ void QuadraPluginProcessor::setSlotEngine(int index,
   if (index < 0 || index >= quadra::kNumSlots)
     return;
   const auto clamped = quadra::clampEngineType(static_cast<int>(engine));
-  if (clamped == quadra::EngineType::Grand73)
+  if (clamped == quadra::EngineType::Grand73) {
+    // Keep the Chateau SF2 available as a fallback while a PKCubed bank is
+    // missing or still loading.
     loadDefaultChateauPiano(*rack, index);
+    auto &g73 = rack->getGrand73Engine(index);
+    const auto root = Fanfare::SoundLibraryStore::getInstance().libraryRoot();
+    g73.setSoundLibraryRoot(root);
+    const auto body = static_cast<quadra::Grand73Processor::PianoBody>(
+        g73.pianoBody.load(std::memory_order_acquire));
+    if (body != quadra::Grand73Processor::PianoBody::ChateauGrand)
+      g73.selectPianoBody(body, root);
+  }
   rack->getRouting(index).engine.store(static_cast<int>(clamped),
                                        std::memory_order_release);
   setParamValue("slot" + juce::String(index + 1) + "_engine",
@@ -560,7 +573,7 @@ void QuadraPluginProcessor::processBlock(juce::AudioBuffer<float> &buffer,
 
   // Capture raw input note-ons for key-zone MIDI learn and forward every
   // incoming MIDI CC to Fanfare::MidiLearnBus so right-click MIDI Learn on
-  // B3 drawbars and synth controls works in both Standalone and VST3 hosts.
+  // B3 drawbars and synth controls work in Standalone and all plugin hosts.
   for (auto it = midiMessages.begin(); it != midiMessages.end(); ++it) {
     const auto msg = (*it).getMessage();
     if (msg.isNoteOn()) {
