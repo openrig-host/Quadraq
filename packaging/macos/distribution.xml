@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<installer-gui-script minSpecVersion="2">
+    <title>Quadraq</title>
+    <organization>com.fanfare</organization>
+    <domains enable_localSystem="true"/>
+    <options customize="allow" require-scripts="false" hostArchitectures="arm64,x86_64"/>
+    <choices-outline>
+        <line choice="au"/>
+        <line choice="vst3"/>
+        <line choice="clap"/>
+        <line choice="standalone"/>
+    </choices-outline>
+    <choice id="au" title="Audio Unit (AU)" description="Installs Quadraq.component to /Library/Audio/Plug-Ins/Components" start_selected="true">
+        <pkg-ref id="com.fanfare.quadra.au"/>
+    </choice>
+    <choice id="vst3" title="VST3 Plugin" description="Installs Quadraq.vst3 to /Library/Audio/Plug-Ins/VST3" start_selected="true">
+        <pkg-ref id="com.fanfare.quadra.vst3"/>
+    </choice>
+    <choice id="clap" title="CLAP Plugin" description="Installs Quadraq.clap to /Library/Audio/Plug-Ins/CLAP" start_selected="true">
+        <pkg-ref id="com.fanfare.quadra.clap"/>
+    </choice>
+    <choice id="standalone" title="Standalone App" description="Installs Quadraq.app to /Applications" start_selected="true">
+        <pkg-ref id="com.fanfare.quadra.app"/>
+    </choice>
+    <pkg-ref id="com.fanfare.quadra.au" version="1.0.0" onConclusion="none">Quadraq-AU.pkg</pkg-ref>
+    <pkg-ref id="com.fanfare.quadra.vst3" version="1.0.0" onConclusion="none">Quadraq-VST3.pkg</pkg-ref>
+    <pkg-ref id="com.fanfare.quadra.clap" version="1.0.0" onConclusion="none">Quadraq-CLAP.pkg</pkg-ref>
+    <pkg-ref id="com.fanfare.quadra.app" version="1.0.0" onConclusion="none">Quadraq-App.pkg</pkg-ref>
+</installer-gui-script>

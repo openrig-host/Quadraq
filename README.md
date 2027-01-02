@@ -48,8 +48,8 @@ Quadraq opens straight into the **MULTI** workspace so you can build splits and 
 
 Pre-built releases are published on the [Releases](https://github.com/openrig-host/Quadraq/releases) page:
 
-- **Windows x64:** `Quadraq.vst3` + `Quadraq.clap` + `Quadraq.exe` (Standalone with ASIO/WASAPI)
-- **macOS Universal (Apple Silicon + Intel):** Signed, notarized, and stapled `Quadraq.component` (AU) + `Quadraq.vst3` + `Quadraq.clap`
+- **Windows x64:** Guided installer (`Quadraq-*-Windows-x64-Setup.exe` — installs `Quadraq.vst3`, `Quadraq.clap`, and `Quadraq.exe` to standard system plugin folders) plus a portable `.zip`
+- **macOS Universal (Apple Silicon + Intel):** Universal `.pkg` installer (`Quadraq-*-macOS-Universal.pkg` — installs `Quadraq.component` AU, `Quadraq.vst3`, `Quadraq.clap`, and `Quadraq.app` to standard system folders) plus a signed, notarized `.zip`
 
 ## Building from Source
 

@@ -93,7 +93,7 @@ jobs:
         run: |
           ctest --test-dir build-win -C Release --output-on-failure
 
-      - name: Stage Windows x64 Artifacts
+      - name: Stage Windows x64 Artifacts & Build Installer
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist-win | Out-Null
@@ -101,20 +101,43 @@ jobs:
           Copy-Item -Recurse -Force build-win/FanfareQuadra_artefacts/Release/CLAP/Quadraq.clap dist-win/
           Copy-Item -Force build-win/FanfareQuadra_artefacts/Release/Standalone/Quadraq.exe dist-win/
           $tag = if ("${{ github.ref_type }}" -eq "tag") { "${{ github.ref_name }}" } elseif ("${{ github.event.inputs.release_tag }}") { "${{ github.event.inputs.release_tag }}" } else { "dev" }
+          $ver = $tag.TrimStart('v')
+          if ($ver -eq "dev") { $ver = "1.0.0" }
           $zipName = "Quadraq-$tag-Windows-x64.zip"
+          $setupBase = "Quadraq-$tag-Windows-x64-Setup"
+          $setupExe = "$setupBase.exe"
           Compress-Archive -Path dist-win\* -DestinationPath $zipName -Force
+
+          $iscc = (Get-Command iscc -ErrorAction SilentlyContinue).Source
+          if (-not $iscc) {
+            $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          }
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup -y --no-progress
+            $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          }
+          $srcAbs = (Resolve-Path dist-win).Path
+          & $iscc "/DMyAppVersion=$ver" "/DSourceDir=$srcAbs" "/DOutputName=$setupBase" "/O." quadra\packaging\windows\Quadraq.iss
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path $setupExe)) {
+            Write-Error "Inno Setup failed to produce $setupExe"
+            exit 1
+          }
+
           Write-Output "win_zip=$zipName" >> $env:GITHUB_OUTPUT
+          Write-Output "win_setup=$setupExe" >> $env:GITHUB_OUTPUT
           Write-Output "tag=$tag" >> $env:GITHUB_OUTPUT
         id: win_meta
 
-      - name: Upload Windows x64 Artifact
+      - name: Upload Windows x64 Artifacts
         uses: actions/upload-artifact@v4
         with:
           name: Quadraq-Windows-x64
-          path: ${{ steps.win_meta.outputs.win_zip }}
+          path: |
+            ${{ steps.win_meta.outputs.win_zip }}
+            ${{ steps.win_meta.outputs.win_setup }}
           if-no-files-found: error
 
-      - name: Attach Windows zip to GitHub Release
+      - name: Attach Windows artifacts to GitHub Release
         if: steps.win_meta.outputs.tag != 'dev'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -122,7 +145,8 @@ jobs:
         run: |
           $tag = "${{ steps.win_meta.outputs.tag }}"
           $zip = "${{ steps.win_meta.outputs.win_zip }}"
-          gh release upload "$tag" "$zip" --repo "${{ github.repository }}" --clobber
+          $setup = "${{ steps.win_meta.outputs.win_setup }}"
+          gh release upload "$tag" "$setup" "$zip" --repo "${{ github.repository }}" --clobber
 
   build-macos:
     name: "macOS Universal (arm64 + x86_64 AU + VST3 + CLAP + Standalone)"
@@ -214,9 +238,14 @@ jobs:
             TAG="${{ github.event.inputs.release_tag }}"
           fi
           LABEL="${TAG:-dev}"
+          VER="${LABEL#v}"
+          if [[ "$VER" == "dev" ]]; then VER="1.0.0"; fi
           OUT_ZIP="Quadraq-${LABEL}-macOS-Universal-AU-VST3-CLAP.zip"
+          OUT_PKG="Quadraq-${LABEL}-macOS-Universal.pkg"
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "ver=${VER}" >> "$GITHUB_OUTPUT"
           echo "out_zip=${OUT_ZIP}" >> "$GITHUB_OUTPUT"
+          echo "out_pkg=${OUT_PKG}" >> "$GITHUB_OUTPUT"
 
           if [[ "${GITHUB_EVENT_NAME}" != "pull_request" && -n "$APPLE_CERT_P12" && -n "$APPLE_CERT_PASSWORD" && -n "$APPLE_ID" && -n "$APPLE_TEAM_ID" && -n "$APPLE_APP_PASSWORD" && ( -n "$TAG" || "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ) ]]; then
             echo "should_sign=true" >> "$GITHUB_OUTPUT"
@@ -257,7 +286,7 @@ jobs:
             echo "ERROR: Developer ID Application identity not found in keychain"
             exit 1
           fi
-          for bundle in Quadraq.component Quadraq.vst3 Quadraq.clap; do
+          for bundle in Quadraq.component Quadraq.vst3 Quadraq.clap Quadraq.app; do
             codesign --force --deep --options runtime --timestamp --sign "$SIGN_ID" "dist-mac/${bundle}"
             codesign --verify --deep --strict --verbose=2 "dist-mac/${bundle}"
           done
@@ -268,10 +297,52 @@ jobs:
             --password "$APPLE_APP_PASSWORD" \
             --wait
           rm -f notarize-submit.zip
-          for bundle in Quadraq.component Quadraq.vst3 Quadraq.clap; do
+          for bundle in Quadraq.component Quadraq.vst3 Quadraq.clap Quadraq.app; do
             xcrun stapler staple "dist-mac/${bundle}"
           done
           ditto -c -k --sequesterRsrc dist-mac "${{ steps.meta.outputs.out_zip }}"
+
+      - name: Build macOS Universal .pkg Installer
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+        run: |
+          VER="${{ steps.meta.outputs.ver }}"
+          OUT_PKG="${{ steps.meta.outputs.out_pkg }}"
+          mkdir -p pkg-stage/au pkg-stage/vst3 pkg-stage/clap pkg-stage/app pkg-out
+          cp -R dist-mac/Quadraq.component pkg-stage/au/
+          cp -R dist-mac/Quadraq.vst3 pkg-stage/vst3/
+          cp -R dist-mac/Quadraq.clap pkg-stage/clap/
+          cp -R dist-mac/Quadraq.app pkg-stage/app/
+
+          pkgbuild --root pkg-stage/au   --identifier com.fanfare.quadra.au   --version "$VER" --install-location /Library/Audio/Plug-Ins/Components pkg-out/Quadraq-AU.pkg
+          pkgbuild --root pkg-stage/vst3 --identifier com.fanfare.quadra.vst3 --version "$VER" --install-location /Library/Audio/Plug-Ins/VST3       pkg-out/Quadraq-VST3.pkg
+          pkgbuild --root pkg-stage/clap --identifier com.fanfare.quadra.clap --version "$VER" --install-location /Library/Audio/Plug-Ins/CLAP       pkg-out/Quadraq-CLAP.pkg
+          pkgbuild --root pkg-stage/app  --identifier com.fanfare.quadra.app  --version "$VER" --install-location /Applications                      pkg-out/Quadraq-App.pkg
+
+          productbuild \
+            --distribution quadra/packaging/macos/distribution.xml \
+            --package-path pkg-out \
+            --version "$VER" \
+            "unsigned-${OUT_PKG}"
+
+          INSTALLER_ID=""
+          if [[ "${{ steps.meta.outputs.should_sign }}" == "true" && -n "${KEYCHAIN_PATH:-}" ]]; then
+            INSTALLER_ID="$(security find-identity -v "$KEYCHAIN_PATH" | awk -F'"' '/Developer ID Installer/ { print $2; exit }')"
+          fi
+          if [[ -n "$INSTALLER_ID" ]]; then
+            productsign --sign "$INSTALLER_ID" "unsigned-${OUT_PKG}" "${OUT_PKG}"
+            rm -f "unsigned-${OUT_PKG}"
+            xcrun notarytool submit "${OUT_PKG}" \
+              --apple-id "$APPLE_ID" \
+              --team-id "$APPLE_TEAM_ID" \
+              --password "$APPLE_APP_PASSWORD" \
+              --wait
+            xcrun stapler staple "${OUT_PKG}"
+          else
+            mv "unsigned-${OUT_PKG}" "${OUT_PKG}"
+          fi
 
       - name: Clean up temporary signing keychain
         if: always() && env.KEYCHAIN_PATH != ''
@@ -283,18 +354,21 @@ jobs:
         run: |
           ditto -c -k --sequesterRsrc dist-mac "${{ steps.meta.outputs.out_zip }}"
 
-      - name: Upload macOS Universal Artifact
+      - name: Upload macOS Universal Artifacts
         uses: actions/upload-artifact@v4
         with:
           name: Quadraq-macOS-Universal-AU-VST3-CLAP
-          path: ${{ steps.meta.outputs.out_zip }}
+          path: |
+            ${{ steps.meta.outputs.out_zip }}
+            ${{ steps.meta.outputs.out_pkg }}
           if-no-files-found: error
 
-      - name: Attach signed macOS zip to GitHub Release
+      - name: Attach signed macOS artifacts to GitHub Release
         if: steps.meta.outputs.should_sign == 'true' && steps.meta.outputs.tag != ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="${{ steps.meta.outputs.tag }}"
           ZIP="${{ steps.meta.outputs.out_zip }}"
-          gh release upload "$TAG" "$ZIP" --repo "${{ github.repository }}" --clobber
+          PKG="${{ steps.meta.outputs.out_pkg }}"
+          gh release upload "$TAG" "$PKG" "$ZIP" --repo "${{ github.repository }}" --clobber
