@@ -6,7 +6,7 @@
 QuadraMultiRack::QuadraMultiRack() {
   for (int i = 0; i < quadra::kNumSlots; ++i) {
     slots[static_cast<size_t>(i)] =
-        std::make_unique<RackSlot>("Quadra Slot " + juce::String(i + 1));
+        std::make_unique<RackSlot>("Quadraq Slot " + juce::String(i + 1));
     grand73[static_cast<size_t>(i)] =
         std::make_unique<quadra::Grand73Processor>();
 

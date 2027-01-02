@@ -202,6 +202,8 @@ void QuadraPluginEditor::syncMountedView() {
     rebuildMountedView();
   } else {
     activeView->setVisible(true);
+    if (auto *g73 = dynamic_cast<quadra::ui::QuadraGrand73Component *>(activeView.get()))
+      g73->refreshFromEngine();
     slotBar.refreshFromProcessor();
     resized();
   }

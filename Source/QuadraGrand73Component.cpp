@@ -548,19 +548,8 @@ QuadraGrand73Component::QuadraGrand73Component(quadra::Grand73Processor &eng)
   };
   addAndMakeVisible(pianoBodyBox);
 
-  const auto &presets = quadra::Grand73Processor::factoryPresets();
-  for (int i = 0; i < quadra::Grand73Processor::kNumFactoryPresets; ++i)
-    presetBox.addItem(presets[static_cast<size_t>(i)].name, i + 1);
-  presetBox.setSelectedId(1, juce::dontSendNotification);
-  presetBox.onChange = [this] {
-    const int idx = presetBox.getSelectedId() - 1;
-    if (idx >= 0) {
-      engine.applyFactoryPreset(idx);
-      refreshFromEngine();
-    }
-  };
-  addAndMakeVisible(presetBox);
-
+  // Quadraq's top bar owns preset selection, Save, and Init so users have one
+  // authoritative preset bar; Grand 73 keeps only the Piano Body selector here.
   auto cfgKeycap = [this](juce::TextButton &b, const juce::String &txt,
                           juce::uint32 offHex, bool toggle,
                           bool darkOffText = false) {
@@ -572,16 +561,6 @@ QuadraGrand73Component::QuadraGrand73Component(quadra::Grand73Processor &eng)
                 juce::Colour(darkOffText ? 0xff2a2014 : 0xffdfd4be));
     b.setColour(juce::TextButton::textColourOnId, juce::Colour(0xff231607));
     addAndMakeVisible(b);
-  };
-
-  cfgKeycap(saveButton, TR_ID("grand73:save", "Save"), 0xff2c2a27, false);
-  saveButton.onClick = [this] { refreshFromEngine(); };
-
-  cfgKeycap(initButton, TR_ID("grand73:init", "Init"), 0xff2c2a27, false);
-  initButton.onClick = [this] {
-    engine.applyFactoryPreset(0);
-    presetBox.setSelectedId(1, juce::dontSendNotification);
-    refreshFromEngine();
   };
 
   auto cfgKnob = [this](juce::Slider &s, double lo, double hi, double step,
@@ -1623,16 +1602,8 @@ void QuadraGrand73Component::resized() {
 
     plaqueBounds = hIn.removeFromLeft(132).withSizeKeepingCentre(132, 30);
     hIn.removeFromLeft(10);
-    const int availCombos = juce::jmax(180, hIn.getWidth() - 142);
-    const int bodyW = juce::jlimit(110, 175, availCombos / 2);
-    const int comboW = juce::jlimit(100, 185, availCombos - bodyW - 6);
+    const int bodyW = juce::jlimit(150, 220, hIn.getWidth() - 16);
     pianoBodyBox.setBounds(hIn.removeFromLeft(bodyW).withSizeKeepingCentre(bodyW, 28));
-    hIn.removeFromLeft(6);
-    presetBox.setBounds(hIn.removeFromLeft(comboW).withSizeKeepingCentre(comboW, 28));
-    hIn.removeFromLeft(6);
-    saveButton.setBounds(hIn.removeFromLeft(56).withSizeKeepingCentre(56, 28));
-    hIn.removeFromLeft(6);
-    initButton.setBounds(hIn.removeFromLeft(52).withSizeKeepingCentre(52, 28));
   }
 
   // Split baysBounds into 3 equal bays separated by walnut dividers.

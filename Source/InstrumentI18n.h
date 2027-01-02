@@ -30,7 +30,7 @@ void applyQuadraLanguageOverlay();
 // Fanfare::I18n and persisted to the shared ui_settings.json.
 class PluginFooterBar : public juce::Component, private juce::ChangeListener {
 public:
-  explicit PluginFooterBar(const juce::String &instrumentLabel = "Quadra");
+  explicit PluginFooterBar(const juce::String &instrumentLabel = "Quadraq");
   ~PluginFooterBar() override;
 
   void setOnOpenSetup(std::function<void()> callback);

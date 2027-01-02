@@ -24,6 +24,7 @@ class QuadraGrand73Component : public juce::Component,
 public:
   explicit QuadraGrand73Component(quadra::Grand73Processor &engine);
   ~QuadraGrand73Component() override;
+  void refreshFromEngine();
 
   void paint(juce::Graphics &g) override;
   void resized() override;
@@ -37,7 +38,6 @@ private:
   class BatToggleSwitch;
 
   void timerCallback() override;
-  void refreshFromEngine();
   int keyAtPoint(juce::Point<int> p) const;
   void paintKeyboard(juce::Graphics &g, juce::Rectangle<int> area) const;
   int velPointAtPoint(juce::Point<float> p) const;
