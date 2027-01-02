@@ -481,6 +481,8 @@ target_link_libraries(Quadra_vst3_load_test PRIVATE
 )
 if(APPLE)
     set(QUADRA_VST3_TEST_ARG "$<TARGET_BUNDLE_DIR:FanfareQuadra_VST3>")
+elseif(UNIX)
+    set(QUADRA_VST3_TEST_ARG "${CMAKE_BINARY_DIR}/FanfareQuadra_artefacts/$<CONFIG>/VST3/Quadraq.vst3")
 else()
     set(QUADRA_VST3_TEST_ARG "$<TARGET_FILE:FanfareQuadra_VST3>")
 endif()

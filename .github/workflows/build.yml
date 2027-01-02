@@ -401,7 +401,7 @@ jobs:
             libx11-dev libxext-dev libxrender-dev libxrandr-dev \
             libxinerama-dev libxcursor-dev libxcomposite-dev \
             libgl1-mesa-dev libglu1-mesa-dev \
-            libcurl4-openssl-dev libsqlite3-dev
+            libcurl4-openssl-dev libsqlite3-dev xvfb
 
       - name: Cache JUCE 8.0.12
         id: cache-juce
@@ -428,7 +428,7 @@ jobs:
 
       - name: Run CTest
         run: |
-          ctest --test-dir build-linux --output-on-failure
+          xvfb-run -a ctest --test-dir build-linux --output-on-failure
 
       - name: Stage Linux x86_64 Tarball
         id: linux_meta
